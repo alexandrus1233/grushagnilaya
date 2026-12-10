@@ -1,6 +1,7 @@
 import { amounts, currency, decimalParts } from './formulas.js'
 import { cloudEnabled, firebaseConfig } from './firebase-config.js'
 import { connectCloudArchive } from './archive-cloud.js'
+import { buildWord, importWordTemplates, loadSavedTemplates, saveTemplates } from './word-documents.js'
 
 const icons = {
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -29,10 +30,10 @@ const form = get('form')
 const route = get('route-points')
 const archive = get('archive')
 const tabs = [...root.querySelectorAll('[data-document]')]
-const exportButtons = [...root.querySelectorAll('[data-export]')]
-const image = get('preview-image')
-const imageStatus = get('preview-loading')
-const api = root.dataset.documentsEndpoint || new URL('./api/documents', import.meta.url)
+const exportButton = get('export-word')
+const previewFrame = get('preview-frame')
+const previewStatus = get('preview-loading')
+const templatePicker = get('templates-input')
 const recordKey = 'trip-documents-eridon-v1'
 const suggestionKey = 'trip-documents-eridon-suggestions-v1'
 const suggestionLabels = {
@@ -48,10 +49,9 @@ let activeDocument = 'act'
 let selectedId = null
 let selectedRevision = null
 let previewTimer
-let previewRequest
-let previewUrl
 let previewVersion = 0
 let pendingExport = false
+let templates
 let suggestionListId = 0
 const sessionSuggestions = {}
 let cloud
@@ -312,55 +312,57 @@ function updateForm(delay = 400) {
   previewTimer = setTimeout(() => refreshPreview(data, version), delay)
 }
 
-async function requestDocument(kind, format, data, signal) {
-  const headers = { 'Content-Type': 'application/json' }
-  if (cloudEnabled) {
-    if (!cloudUser) throw new Error('Увійдіть, щоб сформувати документ.')
-    headers.Authorization = `Bearer ${await cloudUser.getIdToken()}`
-  }
-  const res = await fetch(api, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ document: kind, format, data }),
-    signal,
-  })
-  if (!res.ok) {
-    const failure = await res.json().catch(() => ({}))
-    throw new Error(failure.error || 'Сервіс документів тимчасово недоступний.')
-  }
-  return res
+function fitPreview() {
+  if (previewFrame.hidden) return
+  const body = previewFrame.contentDocument?.body
+  const page = body?.querySelector('section.tantsiura-docx')
+  if (!page) return
+  body.style.zoom = Math.min(1, previewFrame.clientWidth / page.offsetWidth)
+  const height = Math.ceil(body.getBoundingClientRect().height) + 2
+  if (previewFrame.style.height !== `${height}px`) previewFrame.style.height = `${height}px`
 }
 
 async function refreshPreview(data, version) {
-  previewRequest?.abort()
-  previewRequest = new AbortController()
-  const controller = previewRequest
   const kind = activeDocument
-  if (image.hidden) {
-    imageStatus.hidden = false
-    setStatus(imageStatus, 'Завантаження передперегляду…')
+  if (!templates) {
+    setStatus(previewStatus, 'Виберіть ZIP із шаблонами акта й рахунку.')
+    return
   }
-  if (!decimalParts(data.km, 4)) data.km = ''
-  if (!decimalParts(data.price, 2)) data.price = ''
-  if (data.points.join(' - ').length > 700) return
+  const preview = previewFrame.contentDocument
+  if (preview?.URL !== previewFrame.src || !preview.body) return
+  if (data.points.join(' - ').length > 700) {
+    previewFrame.hidden = true
+    previewStatus.hidden = false
+    setStatus(previewStatus, 'Скоротіть опис маршруту до 700 символів.', true)
+    return
+  }
+  if (previewFrame.hidden) {
+    previewStatus.hidden = false
+    setStatus(previewStatus, 'Завантаження передперегляду…')
+  }
   try {
-    const res = await requestDocument(kind, 'png', data, controller.signal)
-    const blob = await res.blob()
+    const documentBlob = await buildWord(templates[kind], data, true)
     if (version !== previewVersion) return
-    const nextUrl = URL.createObjectURL(blob)
-    image.src = nextUrl
-    image.alt = kind === 'act' ? 'Передперегляд акта' : 'Передперегляд рахунку'
-    image.hidden = false
-    imageStatus.hidden = true
-    const pages = res.headers.get('X-Document-Pages')
-    get('page-label').textContent = `${kind === 'act' ? 'A4' : 'Letter'}${pages && pages !== '1' ? ` · Сторінок ${pages}` : ''}`
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-    previewUrl = nextUrl
+    const content = preview.createElement('div')
+    const styles = preview.createElement('div')
+    await window.docx.renderAsync(documentBlob, content, styles, {
+      className: 'tantsiura-docx',
+      useBase64URL: true,
+      renderAltChunks: false,
+      renderComments: false,
+    })
+    if (version !== previewVersion) return
+    if (kind === 'act') content.querySelector('table')?.classList.add('act-approval-preview')
+    preview.body.replaceChildren(styles, content)
+    previewFrame.title = kind === 'act' ? 'Передперегляд акта' : 'Передперегляд рахунку'
+    previewFrame.hidden = false
+    previewStatus.hidden = true
+    fitPreview()
   } catch (error) {
-    if (version !== previewVersion || controller.signal.aborted) return
-    image.hidden = true
-    imageStatus.hidden = false
-    setStatus(imageStatus, error.message, true)
+    if (version !== previewVersion) return
+    previewFrame.hidden = true
+    previewStatus.hidden = false
+    setStatus(previewStatus, error.message || 'Не вдалося відкрити передперегляд.', true)
   }
 }
 
@@ -376,38 +378,60 @@ function selectDocument(button) {
   get('paper').setAttribute('aria-labelledby', button.id)
   get('paper').scrollTop = 0
   get('page-label').textContent = kind === 'act' ? 'A4' : 'Letter'
-  image.hidden = true
-  for (const action of exportButtons) {
-    action.setAttribute('aria-label', `Завантажити ${fileAccusatives[kind]} у ${action.dataset.export === 'pdf' ? 'PDF' : 'Word'}`)
-  }
+  previewFrame.hidden = true
+  exportButton.setAttribute('aria-label', `Завантажити ${fileAccusatives[kind]} у Word`)
   updateForm(0)
 }
 
-async function downloadDocument(format) {
-  if (pendingExport || !form.reportValidity()) return
+async function downloadDocument() {
+  if (pendingExport || !templates || !form.reportValidity()) return
   const kind = activeDocument
   const data = getData()
   const label = fileNames[kind]
   pendingExport = true
-  for (const button of exportButtons) button.disabled = true
+  exportButton.disabled = true
   setStatus(get('export-status'), `Формуємо документ «${label}»…`)
   try {
-    const response = await requestDocument(kind, format, data)
-    const url = URL.createObjectURL(await response.blob())
+    const doc = await buildWord(templates[kind], data)
+    const url = URL.createObjectURL(doc)
     const link = document.createElement('a')
     link.href = url
     const number = data.number.replace(/[<>:"/\\|?*]+/g, '-')
-    link.download = `${label} № ${number}.${format}`
+    link.download = `${label} № ${number}.docx`
     document.body.append(link)
     link.click()
     link.remove()
     setTimeout(() => URL.revokeObjectURL(url), 30000)
-    setStatus(get('export-status'), `${label} завантажено у форматі ${format === 'pdf' ? 'PDF' : 'Word'}.`)
+    setStatus(get('export-status'), `${label} завантажено у форматі Word.`)
   } catch (error) {
     setStatus(get('export-status'), error.message, true)
   } finally {
     pendingExport = false
-    for (const button of exportButtons) button.disabled = false
+    exportButton.disabled = false
+  }
+}
+
+async function chooseTemplates() {
+  const file = templatePicker.files?.[0]
+  if (!file) return
+  const button = get('templates-button')
+  button.disabled = true
+  try {
+    templates = await importWordTemplates(file)
+    exportButton.disabled = pendingExport
+    previewFrame.hidden = true
+    updateForm(0)
+    try {
+      await saveTemplates(templates)
+      setStatus(get('export-status'), 'Шаблони збережено в цьому браузері.')
+    } catch {
+      setStatus(get('export-status'), 'Шаблони доступні у цій вкладці до її закриття.')
+    }
+  } catch (error) {
+    setStatus(get('export-status'), error.message, true)
+  } finally {
+    button.disabled = false
+    templatePicker.value = ''
   }
 }
 
@@ -586,10 +610,10 @@ async function setupCloud() {
       login.hidden = Boolean(user)
       logout.hidden = !user
       get('archive-location').textContent = user ? 'Хмарний архів «Танцюра»' : 'Архів у цьому браузері'
-      setStatus(status, user ? 'Підключення до хмарного архіву…' : 'Увійдіть, щоб працювати з хмарним архівом і документами.')
+      setStatus(status, user ? 'Підключення до хмарного архіву…' : 'Увійдіть, щоб працювати з хмарним архівом.')
       if (changed) {
         for (const group of Object.keys(sessionSuggestions)) delete sessionSuggestions[group]
-        image.hidden = true
+        previewFrame.hidden = true
         newRecord()
       }
     }, (records, ready, error) => {
@@ -620,9 +644,11 @@ async function setupCloud() {
   })
 }
 
-for (const button of exportButtons) {
-  button.addEventListener('click', () => downloadDocument(button.dataset.export))
-}
+exportButton.addEventListener('click', downloadDocument)
+get('templates-button').addEventListener('click', () => templatePicker.click())
+templatePicker.addEventListener('change', chooseTemplates)
+previewFrame.addEventListener('load', () => updateForm(0))
+new ResizeObserver(fitPreview).observe(get('paper'))
 for (const [index, tab] of tabs.entries()) {
   tab.addEventListener('click', () => selectDocument(tab))
   tab.addEventListener('keydown', event => {
@@ -637,4 +663,10 @@ if (matchMedia('(max-width: 880px)').matches) archive.open = false
 installSuggestions(form.elements.car, 'car')
 installSuggestions(form.elements.price, 'price')
 newRecord()
+loadSavedTemplates().then(saved => {
+  if (templates || !saved?.act || !saved?.invoice) return
+  templates = saved
+  exportButton.disabled = false
+  updateForm(0)
+}).catch(() => {})
 if (cloudEnabled) setupCloud()

@@ -9,6 +9,8 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="../site-shell.css">
+  <script src="./vendor/jszip.min.js" defer></script>
+  <script src="./vendor/docx-preview.min.js" defer></script>
   <script src="./app.js" type="module"></script>
 </head>
 <body>
@@ -23,7 +25,7 @@
     </nav>
     <button id="trip-sign-out" class="site-session" type="button" hidden>Вийти</button>
   </header>
-  <div class="trip-workspace" data-trip-workspace data-documents-endpoint="/api/eridon-documents">
+  <div class="trip-workspace" data-trip-workspace>
     <aside class="trip-sidebar" aria-label="Навігація й архів">
       <button class="trip-new" type="button" id="trip-new">
         <span data-icon="plus" aria-hidden="true"></span> Новий рейс
@@ -147,8 +149,10 @@
             </div>
           </header>
           <div class="trip-viewport" id="trip-paper" role="tabpanel" aria-labelledby="trip-act-tab" tabindex="0">
-            <img class="trip-paper" id="trip-preview-image" alt="Передперегляд акта" hidden>
-            <div class="trip-preview-loading" id="trip-preview-loading" aria-live="polite">Завантаження передперегляду…</div>
+            <iframe class="trip-paper" id="trip-preview-frame" src="./preview.html" title="Передперегляд акта" sandbox="allow-same-origin" hidden></iframe>
+            <div class="trip-preview-loading" id="trip-preview-loading" role="status">
+              Виберіть ZIP із шаблонами акта й рахунку.
+            </div>
           </div>
           <footer class="trip-preview-foot">
             <div class="trip-file">
@@ -156,11 +160,12 @@
               <div><strong id="trip-file-name">Акт</strong><small id="trip-page-label">A4</small></div>
             </div>
             <div class="trip-exports">
-              <button class="trip-button trip-button-outline" type="button" data-export="docx" aria-label="Завантажити акт у Word">
-                <span data-icon="download" aria-hidden="true"></span> Word
+              <input id="trip-templates-input" type="file" accept=".zip,application/zip" hidden>
+              <button class="trip-button trip-button-outline" id="trip-templates-button" type="button">
+                <span data-icon="folder" aria-hidden="true"></span> Шаблони Word
               </button>
-              <button class="trip-button trip-button-primary" type="button" data-export="pdf" aria-label="Завантажити акт у PDF">
-                <span data-icon="download" aria-hidden="true"></span> PDF
+              <button class="trip-button trip-button-primary" id="trip-export-word" type="button" aria-label="Завантажити акт у Word" disabled>
+                <span data-icon="download" aria-hidden="true"></span> Word
               </button>
             </div>
             <p class="trip-status trip-export-status" id="trip-export-status" role="status"></p>
