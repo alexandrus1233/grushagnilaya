@@ -1,4 +1,4 @@
-export const cloudEnabled = false
+export const cloudEnabled = true
 
 export const firebaseConfig = {
   "apiKey": "AIzaSyDKMMyRyf8ZRxW0cE-c5vN4RhGn3V_h__E",

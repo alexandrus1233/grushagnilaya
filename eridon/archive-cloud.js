@@ -33,6 +33,7 @@ export async function connectCloudArchive(config, onUser, onArchive) {
       store.query(records(user.uid), store.orderBy('updatedAt', 'desc')),
       { includeMetadataChanges: true },
       snapshot => {
+        if (auth.currentUser?.uid !== user.uid) return
         const trips = snapshot.docs.map(entry => ({
           id: entry.id,
           data: entry.data().trip,
@@ -40,7 +41,11 @@ export async function connectCloudArchive(config, onUser, onArchive) {
         })).filter(entry => entry.data?.number && Array.isArray(entry.data.points))
         onArchive(trips, !snapshot.metadata.fromCache)
       },
-      () => onArchive([], false, 'Немає доступу до хмарного архіву. Перевірте обліковий запис і правила Firestore.'),
+      () => {
+        if (auth.currentUser?.uid === user.uid) {
+          onArchive([], false, 'Немає доступу до хмарного архіву. Перевірте обліковий запис і правила Firestore.')
+        }
+      },
     )
   })
 
@@ -60,7 +65,7 @@ export async function connectCloudArchive(config, onUser, onArchive) {
         const targetSnapshot = await transaction.get(target)
         const previousSnapshot = id === nextId ? targetSnapshot : previous && await transaction.get(previous)
         if (targetSnapshot.exists() && id !== nextId) {
-          throw failure('Рейс із цим номером уже є у хмарному архіві.')
+          throw new Error('Рейс із цим номером уже є у хмарному архіві.', { cause: 'duplicate-trip' })
         }
         if (previous && (!previousSnapshot.exists() || previousSnapshot.data().revision !== revision)) {
           throw failure('Рейс уже змінився. Відкрийте його з архіву й повторіть редагування.')

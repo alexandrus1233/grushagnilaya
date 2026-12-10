@@ -33,7 +33,7 @@
       <details class="trip-archive" id="trip-archive" open>
         <summary>
           <span data-icon="archive" aria-hidden="true"></span>
-          Архів рейсів
+          Хмарний архів
           <span class="trip-count" id="trip-count">0</span>
         </summary>
         <label class="trip-search">
@@ -44,12 +44,14 @@
         <ul class="trip-records" id="trip-records"></ul>
         <div class="trip-archive-empty" id="trip-archive-empty">
           <span data-icon="folder" aria-hidden="true"></span>
-          <p>Архів поки порожній</p>
+          <p>Увійдіть, щоб відкрити архів</p>
         </div>
+        <button class="trip-button trip-transfer" id="trip-transfer-records" type="button" hidden>Перенести рейси з браузера</button>
+        <p class="trip-status trip-transfer-status" id="trip-transfer-status" role="status"></p>
       </details>
       <div class="trip-side-footer">
         <span data-icon="storage" aria-hidden="true"></span>
-        <span id="trip-archive-location">Архів у цьому браузері</span>
+        <span>Архів у Firebase</span>
       </div>
     </aside>
     <main class="trip-main">
@@ -132,7 +134,7 @@
           </section>
           <footer class="trip-form-footer">
             <p class="trip-status" id="trip-save-status" role="status"></p>
-            <button class="trip-button trip-button-outline" type="submit">
+            <button class="trip-button trip-button-outline" id="trip-save" type="submit" disabled>
               <span data-icon="save" aria-hidden="true"></span> Зберегти в архів
             </button>
           </footer>

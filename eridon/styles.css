@@ -170,6 +170,15 @@ body { margin: 0; }
   font-size: 12px;
 }
 .trip-archive-empty [data-icon] { width: 24px; height: 24px; margin-bottom: 5px; }
+.trip-workspace .trip-transfer {
+  align-self: flex-start;
+  margin-top: 10px;
+  color: #e4ecff;
+  border-color: #4865a4;
+  background: #263c6a;
+}
+.trip-workspace .trip-transfer-status { color: #c3d6fa; margin-top: 5px; }
+.trip-workspace .trip-transfer-status[data-error="true"] { color: #ffc4cc; }
 .trip-side-footer {
   display: flex;
   align-items: center;

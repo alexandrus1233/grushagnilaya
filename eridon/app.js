@@ -58,7 +58,7 @@ let cloud
 let cloudUser = null
 let cloudRecords = []
 let cloudReady = false
-let saving = false
+let archiveBusy = false
 
 for (const slot of root.querySelectorAll('[data-icon]')) {
   slot.innerHTML = icon(slot.dataset.icon)
@@ -436,24 +436,56 @@ async function chooseTemplates() {
 }
 
 function readRecords() {
-  if (cloudUser) return cloudRecords
+  return cloudUser ? cloudRecords : []
+}
+
+function readLegacyTrips() {
   try {
-    const data = JSON.parse(localStorage.getItem(recordKey) || '[]')
-    return Array.isArray(data) ? data.filter(record => record?.id && record.data?.number && Array.isArray(record.data.points)) : []
+    const records = JSON.parse(localStorage.getItem(recordKey) || '[]')
+    if (!Array.isArray(records)) return []
+    return records.map(record => record?.data).filter(trip =>
+      typeof trip?.number === 'string' && trip.number.trim() &&
+      Array.isArray(trip.points) && trip.points.every(point => typeof point === 'string')
+    )
   } catch {
     return []
   }
 }
 
+function pendingLegacyTrips() {
+  const normalize = number => number.trim().toLocaleLowerCase('uk-UA')
+  const numbers = new Set(cloudRecords.map(record => normalize(record.data.number)))
+  return readLegacyTrips().filter(trip => !numbers.has(normalize(trip.number)))
+}
+
+function updateArchiveControls() {
+  const ready = Boolean(cloud && cloudUser && cloudReady)
+  get('save').disabled = !ready || archiveBusy
+  get('new').disabled = archiveBusy
+  const transfer = get('transfer-records')
+  transfer.hidden = !ready || !pendingLegacyTrips().length
+  transfer.disabled = archiveBusy
+  document.getElementById('trip-sign-out').disabled = archiveBusy
+}
+
+function archiveError() {
+  if (!cloudUser) return 'Увійдіть, щоб працювати з хмарним архівом.'
+  if (!cloudReady || !cloud) return 'Хмарний архів недоступний. Спробуйте після підключення.'
+  return ''
+}
+
 async function deleteRecord(record) {
+  if (archiveBusy) return
+  const unavailable = archiveError()
+  if (unavailable) {
+    setStatus(get('save-status'), unavailable, true)
+    return
+  }
   if (!window.confirm(`Видалити рейс № ${record.data.number} з архіву?`)) return
+  archiveBusy = true
+  updateArchiveControls()
   try {
-    if (cloudUser) {
-      if (!cloudReady) throw new Error('Хмарний архів недоступний. Спробуйте після підключення.')
-      await cloud.remove(cloudUser.uid, record.id, record.revision)
-    } else if (!writeRecords(readRecords().filter(item => item.id !== record.id))) {
-      return
-    }
+    await cloud.remove(cloudUser.uid, record.id, record.revision)
     if (selectedId === record.id) {
       selectedId = null
       selectedRevision = null
@@ -462,16 +494,47 @@ async function deleteRecord(record) {
     renderRecords()
   } catch (error) {
     setStatus(get('save-status'), cloudError(error, 'Не вдалося видалити рейс.'), true)
+  } finally {
+    archiveBusy = false
+    updateArchiveControls()
   }
 }
 
-function writeRecords(records) {
+async function transferLegacyTrips() {
+  if (archiveBusy) return
+  const unavailable = archiveError()
+  if (unavailable) {
+    setStatus(get('transfer-status'), unavailable, true)
+    return
+  }
+  const user = cloudUser
+  const trips = pendingLegacyTrips()
+  let transferred = 0
+  let skipped = 0
+  let failed = 0
+  archiveBusy = true
+  updateArchiveControls()
+  setStatus(get('transfer-status'), 'Перенесення рейсів у Firebase…')
   try {
-    localStorage.setItem(recordKey, JSON.stringify(records))
-    return true
-  } catch {
-    setStatus(get('save-status'), 'Не вдалося зберегти рейс у цьому браузері.', true)
-    return false
+    for (const trip of trips) {
+      if (cloudUser?.uid !== user.uid) break
+      try {
+        await cloud.save(user.uid, null, null, trip)
+        transferred++
+      } catch (error) {
+        if (error.cause === 'duplicate-trip') skipped++
+        else failed++
+      }
+    }
+    if (cloudUser?.uid === user.uid) {
+      let result = `Перенесено рейсів: ${transferred}.`
+      if (skipped) result += ` Пропущено наявних: ${skipped}.`
+      if (failed) result += ` Не вдалося перенести: ${failed}. Локальні записи збережено.`
+      setStatus(get('transfer-status'), result, Boolean(failed))
+    }
+  } finally {
+    archiveBusy = false
+    renderRecords()
   }
 }
 
@@ -483,7 +546,11 @@ function renderRecords() {
   get('count').textContent = records.length
   const matches = records.filter(({ data }) => [data.number, data.car, ...data.points].join(' ').toLocaleLowerCase('uk-UA').includes(query))
   get('archive-empty').hidden = matches.length > 0
-  get('archive-empty').querySelector('p').textContent = query ? 'Нічого не знайдено' : 'Архів поки порожній'
+  const empty = !cloudUser ? 'Увійдіть, щоб відкрити архів'
+    : !cloudReady ? 'Очікування доступу до хмарного архіву'
+      : query ? 'Нічого не знайдено' : 'Архів поки порожній'
+  get('archive-empty').querySelector('p').textContent = empty
+  updateArchiveControls()
   for (const record of matches) {
     const li = document.createElement('li')
     const open = document.createElement('button')
@@ -545,40 +612,30 @@ form.addEventListener('input', () => {
 })
 form.addEventListener('submit', async event => {
   event.preventDefault()
-  if (saving) return
-  const data = getData()
-  const allRecords = readRecords()
-  const duplicate = allRecords.some(record => record.id !== selectedId && record.data.number.toLocaleLowerCase('uk-UA') === data.number.toLocaleLowerCase('uk-UA'))
-  if (duplicate) {
-    setStatus(get('save-status'), 'Рейс із цим номером уже є в архіві.', true)
-    form.elements.number.focus()
+  if (archiveBusy) return
+  const unavailable = archiveError()
+  if (unavailable) {
+    setStatus(get('save-status'), unavailable, true)
     return
   }
+  const data = getData()
   const user = cloudUser
   const currentId = selectedId
-  const saveButton = form.querySelector('[type="submit"]')
+  archiveBusy = true
+  updateArchiveControls()
   try {
-    if (user) {
-      if (!cloudReady) throw new Error('Хмарний архів недоступний. Спробуйте після підключення.')
-      saving = saveButton.disabled = true
-      get('new').disabled = true
-      const record = await cloud.save(user.uid, currentId, selectedRevision, data)
-      if (cloudUser !== user || selectedId !== currentId) return
-      selectedId = record.id
-      selectedRevision = record.revision
-    } else {
-      const id = currentId || (globalThis.crypto?.randomUUID?.() ?? String(Date.now()))
-      if (!writeRecords([{ id, data }, ...allRecords.filter(record => record.id !== id)])) return
-      selectedId = id
-    }
+    const record = await cloud.save(user.uid, currentId, selectedRevision, data)
+    if (cloudUser?.uid !== user.uid || selectedId !== currentId) return
+    selectedId = record.id
+    selectedRevision = record.revision
     get('title').textContent = `Рейс № ${data.number}`
-    setStatus(get('save-status'), 'Рейс збережено.')
+    setStatus(get('save-status'), 'Рейс збережено у Firebase.')
     renderRecords()
   } catch (error) {
-    setStatus(get('save-status'), cloudError(error, 'Не вдалося зберегти рейс.'), true)
+    setStatus(get('save-status'), cloudError(error, 'Не вдалося зберегти рейс у Firebase.'), true)
   } finally {
-    saving = saveButton.disabled = false
-    get('new').disabled = false
+    archiveBusy = false
+    updateArchiveControls()
   }
 })
 get('add-point').addEventListener('click', () => {
@@ -587,8 +644,9 @@ get('add-point').addEventListener('click', () => {
 })
 get('new').addEventListener('click', () => newRecord(true))
 get('search').addEventListener('input', renderRecords)
+get('transfer-records').addEventListener('click', transferLegacyTrips)
 window.addEventListener('storage', event => {
-  if (event.key === recordKey && !cloudUser) renderRecords()
+  if (event.key === recordKey) updateArchiveControls()
 })
 
 function cloudError(error, fallback) {
@@ -603,18 +661,22 @@ async function setupCloud() {
   setStatus(status, 'Підключення до Firebase…')
   try {
     cloud = await connectCloudArchive(firebaseConfig, user => {
-      const changed = cloudUser?.uid !== user?.uid
+      const previousUser = cloudUser
       cloudUser = user
       cloudReady = false
       cloudRecords = []
       login.hidden = Boolean(user)
       logout.hidden = !user
-      get('archive-location').textContent = user ? 'Хмарний архів «Танцюра»' : 'Архів у цьому браузері'
       setStatus(status, user ? 'Підключення до хмарного архіву…' : 'Увійдіть, щоб працювати з хмарним архівом.')
-      if (changed) {
+      if (previousUser?.uid !== user?.uid) {
         for (const group of Object.keys(sessionSuggestions)) delete sessionSuggestions[group]
+        setStatus(get('transfer-status'))
+      }
+      if (previousUser && previousUser.uid !== user?.uid) {
         previewFrame.hidden = true
         newRecord()
+      } else {
+        renderRecords()
       }
     }, (records, ready, error) => {
       cloudRecords = records
@@ -622,6 +684,7 @@ async function setupCloud() {
       setStatus(status, error || (ready ? 'Хмарний архів підключено' : 'Очікування зв’язку з Firestore…'), Boolean(error))
       renderRecords()
     })
+    updateArchiveControls()
   } catch {
     setStatus(status, 'Firebase недоступний. Спробуйте оновити сторінку.', true)
     return
@@ -670,3 +733,7 @@ loadSavedTemplates().then(saved => {
   updateForm(0)
 }).catch(() => {})
 if (cloudEnabled) setupCloud()
+else {
+  get('cloud-status').hidden = false
+  setStatus(get('cloud-status'), 'Хмарний архів доступний у робочій версії сайту.')
+}
