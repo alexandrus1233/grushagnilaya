@@ -1,0 +1,28 @@
+// Add inside match /databases/{database}/documents in the existing rules.
+// Replace the placeholder with the Firebase Authentication UID.
+match /eridonTrips/{uid}/records/{recordId} {
+  function isEridonOwner() {
+    return request.auth != null && request.auth.uid == uid
+      && request.auth.uid in ['REPLACE_WITH_FIREBASE_AUTH_UID'];
+  }
+
+  function isTripRecord() {
+    let entry = request.resource.data;
+    let trip = entry.trip;
+    return entry.keys().hasOnly(['trip', 'revision', 'updatedAt'])
+      && entry.revision is int && entry.revision >= 1
+      && entry.updatedAt == request.time
+      && trip.keys().hasOnly(['number', 'date', 'car', 'points', 'km', 'price'])
+      && trip.number is string && trip.number.size() > 0 && trip.number.size() <= 32
+      && trip.date is string && trip.date.size() == 10
+      && trip.car is string && trip.car.size() > 0 && trip.car.size() <= 85
+      && trip.points is list && trip.points.size() > 0 && trip.points.size() <= 12
+      && trip.km is string && trip.km.size() <= 12
+      && trip.price is string && trip.price.size() <= 10;
+  }
+
+  allow read, delete: if isEridonOwner();
+  allow create: if isEridonOwner() && isTripRecord();
+  allow update: if isEridonOwner() && isTripRecord()
+    && request.resource.data.revision == resource.data.revision + 1;
+}

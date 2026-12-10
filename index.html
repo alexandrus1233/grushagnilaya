@@ -226,13 +226,19 @@
             .document, .document[hidden] { display: block; zoom: 1; box-shadow: none; margin: 0; padding: 0; width: 100%; min-height: auto; }
         }
     </style>
+    <link rel="stylesheet" href="./site-shell.css">
+    <link rel="stylesheet" href="./legacy-theme.css">
 </head>
 <body>
-    <header class="topbar">
+    <header class="topbar site-nav">
         <a class="brand" href="#trip-editor">
             <span class="brand-icon" aria-hidden="true">▤</span>
             <span>Документи рейсів<small>Акти та рахунки</small></span>
         </a>
+        <nav class="site-nav-links" aria-label="Розділи сайту">
+            <a href="./" aria-current="page">Рейси</a>
+            <a href="./eridon/">Ерідон</a>
+        </nav>
         <div class="connection-status" id="fb_status" role="status" data-state="loading">Підключення до Firestore</div>
     </header>
     <datalist id="route_suggestions"></datalist>

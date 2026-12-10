@@ -1,0 +1,640 @@
+import { amounts, currency, decimalParts } from './formulas.js'
+import { cloudEnabled, firebaseConfig } from './firebase-config.js'
+import { connectCloudArchive } from './archive-cloud.js'
+
+const icons = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9m-9 4h4"/>',
+  search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
+  folder: '<path d="M3 19V6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11z"/>',
+  storage: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8m-8 4h8m-8 6h3"/>',
+  external: '<path d="M13 5h6v6m0-6-8 8m6 0v6H5V7h6"/>',
+  clipboard: '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1" fill="#eef2ff"/><path d="M9 11h6m-6 4h6"/>',
+  route: '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M8 5h7a3.5 3.5 0 0 1 0 7h-6a3.5 3.5 0 0 0 0 7h7"/>',
+  calculator: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M9 11h.01M15 11h.01M9 15h.01M15 15h.01M9 18h.01M15 18h.01"/>',
+  save: '<path d="M4 4h13l3 3v13H4zM8 4v5h7V4m-7 16v-7h8v7"/>',
+  file: '<path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/>',
+  download: '<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>',
+  x: '<path d="m6 6 12 12M18 6 6 18"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+}
+
+function icon(name) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
+}
+
+const root = document.querySelector('[data-trip-workspace]')
+const get = id => root.querySelector(`#trip-${id}`)
+const form = get('form')
+const route = get('route-points')
+const archive = get('archive')
+const tabs = [...root.querySelectorAll('[data-document]')]
+const exportButtons = [...root.querySelectorAll('[data-export]')]
+const image = get('preview-image')
+const imageStatus = get('preview-loading')
+const api = root.dataset.documentsEndpoint || new URL('./api/documents', import.meta.url)
+const recordKey = 'trip-documents-eridon-v1'
+const suggestionKey = 'trip-documents-eridon-suggestions-v1'
+const suggestionLabels = {
+  car: 'Попередні автомобілі',
+  price: 'Попередні тарифи',
+  point: 'Попередні точки маршруту',
+}
+const pointLimit = 12
+const fileNames = { act: 'Акт', invoice: 'Рахунок' }
+const fileAccusatives = { act: 'акт', invoice: 'рахунок' }
+
+let activeDocument = 'act'
+let selectedId = null
+let selectedRevision = null
+let previewTimer
+let previewRequest
+let previewUrl
+let previewVersion = 0
+let pendingExport = false
+let suggestionListId = 0
+const sessionSuggestions = {}
+let cloud
+let cloudUser = null
+let cloudRecords = []
+let cloudReady = false
+let saving = false
+
+for (const slot of root.querySelectorAll('[data-icon]')) {
+  slot.innerHTML = icon(slot.dataset.icon)
+}
+
+function setStatus(element, text = '', error = false) {
+  element.textContent = text
+  element.dataset.error = String(error)
+}
+
+function getData() {
+  const fields = new FormData(form)
+  return {
+    number: fields.get('number').trim(),
+    date: fields.get('date'),
+    car: fields.get('car').trim(),
+    points: [...route.querySelectorAll('input')].map(input => input.value.trim()).filter(Boolean),
+    km: fields.get('km').trim(),
+    price: fields.get('price').trim(),
+  }
+}
+
+function suggestionValue(group, raw) {
+  const value = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : ''
+  if (group !== 'price') return value
+  const price = decimalParts(value, 2)
+  if (!price) return ''
+  const cents = price.units * 100n / price.scale
+  return `${cents / 100n},${String(cents % 100n).padStart(2, '0')}`
+}
+
+function uniqueSuggestions(group, values) {
+  const seen = new Set()
+  return values.map(value => suggestionValue(group, value)).filter(value => {
+    const key = value.toLocaleLowerCase('uk-UA')
+    if (!key || seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+function readSuggestionHistory() {
+  try {
+    return JSON.parse(localStorage.getItem(suggestionsStorageKey()) || '{}') || {}
+  } catch {
+    return {}
+  }
+}
+
+function suggestionsStorageKey() {
+  return cloudUser ? `${suggestionKey}:${cloudUser.uid}` : suggestionKey
+}
+
+function storedSuggestions(history, group) {
+  return Array.isArray(history[group]) ? history[group] : []
+}
+
+function rememberSuggestion(group, input) {
+  const value = suggestionValue(group, input.value)
+  if (!value) return
+  const history = readSuggestionHistory()
+  const values = uniqueSuggestions(group, [value, ...storedSuggestions(sessionSuggestions, group), ...storedSuggestions(history, group)])
+  try {
+    localStorage.setItem(suggestionsStorageKey(), JSON.stringify({ ...history, [group]: values }))
+    delete sessionSuggestions[group]
+  } catch {
+    sessionSuggestions[group] = values
+  }
+}
+
+function installSuggestions(input, group) {
+  const control = input.parentElement
+  const label = suggestionLabels[group]
+  const toggle = document.createElement('button')
+  const menu = document.createElement('div')
+  const list = document.createElement('ul')
+  const empty = document.createElement('p')
+  let options = []
+  let activeIndex = -1
+
+  list.id = `trip-suggestions-${++suggestionListId}`
+  list.setAttribute('role', 'listbox')
+  list.setAttribute('aria-label', label)
+  input.setAttribute('role', 'combobox')
+  input.setAttribute('aria-autocomplete', 'list')
+  input.setAttribute('aria-controls', list.id)
+  input.setAttribute('autocomplete', 'off')
+  toggle.className = 'trip-suggest-toggle'
+  toggle.type = 'button'
+  toggle.tabIndex = -1
+  toggle.innerHTML = icon('chevron')
+  toggle.setAttribute('aria-label', label)
+  toggle.setAttribute('aria-controls', list.id)
+  menu.className = 'trip-suggest-menu'
+  empty.className = 'trip-suggest-empty'
+  empty.textContent = 'Попередніх значень поки немає'
+  empty.setAttribute('role', 'status')
+  menu.append(list, empty)
+  control.append(toggle, menu)
+
+  function setExpanded(open) {
+    menu.hidden = !open
+    input.setAttribute('aria-expanded', String(open))
+    toggle.setAttribute('aria-expanded', String(open))
+    activeIndex = -1
+    input.removeAttribute('aria-activedescendant')
+  }
+
+  function choose(index) {
+    input.value = options[index]
+    rememberSuggestion(group, input)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    setExpanded(false)
+  }
+
+  function show(query, showEmpty = false) {
+    const previous = storedSuggestions(readSuggestionHistory(), group)
+    const archived = readRecords().flatMap(({ data }) => group === 'point' ? data.points : [data[group]])
+    const search = query.trim().toLocaleLowerCase('uk-UA').replace(group === 'price' ? '.' : /\s+/g, group === 'price' ? ',' : ' ')
+    const matches = uniqueSuggestions(group, [...storedSuggestions(sessionSuggestions, group), ...previous, ...archived])
+    options = matches.filter(value => value.toLocaleLowerCase('uk-UA').includes(search))
+    list.replaceChildren()
+    options.forEach((value, index) => {
+      const option = document.createElement('li')
+      option.id = `${list.id}-${index}`
+      option.setAttribute('role', 'option')
+      option.setAttribute('aria-selected', 'false')
+      option.textContent = value
+      option.addEventListener('click', () => choose(index))
+      list.append(option)
+    })
+    list.hidden = !options.length
+    empty.hidden = Boolean(options.length)
+    menu.scrollTop = 0
+    setExpanded(Boolean(options.length) || showEmpty)
+  }
+
+  function highlight(index) {
+    list.children[activeIndex]?.setAttribute('aria-selected', 'false')
+    activeIndex = index
+    const option = list.children[index]
+    option.setAttribute('aria-selected', 'true')
+    input.setAttribute('aria-activedescendant', option.id)
+    option.scrollIntoView({ block: 'nearest' })
+  }
+
+  setExpanded(false)
+  input.addEventListener('change', () => rememberSuggestion(group, input))
+  input.addEventListener('blur', () => setExpanded(false))
+  input.addEventListener('click', () => show(input.value))
+  input.addEventListener('input', event => {
+    if (event.isTrusted && !event.isComposing) show(input.value)
+  })
+  input.addEventListener('keydown', event => {
+    if (event.isComposing) return
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (menu.hidden) show('', true)
+      if (options.length) {
+        const step = event.key === 'ArrowDown' ? 1 : -1
+        const from = activeIndex === -1 && step === -1 ? 0 : activeIndex
+        highlight((from + step + options.length) % options.length)
+      }
+      event.preventDefault()
+    } else if (!menu.hidden && event.key === 'Escape') {
+      setExpanded(false)
+      event.preventDefault()
+    } else if (!menu.hidden && event.key === 'Enter' && activeIndex !== -1) {
+      choose(activeIndex)
+      event.preventDefault()
+    }
+  })
+  toggle.addEventListener('pointerdown', event => event.preventDefault())
+  menu.addEventListener('pointerdown', event => {
+    if (event.target.closest('[role="option"]')) event.preventDefault()
+  })
+  toggle.addEventListener('click', () => {
+    const open = menu.hidden
+    input.focus()
+    if (open) show('', true)
+    else setExpanded(false)
+  })
+}
+
+function updateRouteLabels() {
+  const rows = [...route.children]
+  rows.forEach((row, index) => {
+    const input = row.querySelector('input')
+    const remove = row.querySelector('.trip-remove')
+    const label = index === 0 ? 'Пункт відправлення' : index === rows.length - 1 ? 'Пункт призначення' : `Проміжна точка ${index}`
+    input.placeholder = label
+    input.setAttribute('aria-label', label)
+    input.required = index === 0
+    remove.setAttribute('aria-label', `Видалити точку ${index + 1}`)
+    remove.disabled = rows.length <= 1
+  })
+  get('add-point').disabled = rows.length >= pointLimit
+}
+
+function addPoint(value = '', focus = false) {
+  if (route.children.length >= pointLimit) return
+  const row = document.createElement('div')
+  row.className = 'trip-route-row'
+  row.innerHTML = `<span class="trip-route-dot" aria-hidden="true"></span><div class="trip-suggest-control"><input maxlength="200"></div><button type="button" class="trip-remove"><span data-icon="x">${icon('x')}</span></button>`
+  const input = row.querySelector('input')
+  input.value = value
+  installSuggestions(input, 'point')
+  row.querySelector('.trip-remove').addEventListener('click', () => {
+    const next = row.nextElementSibling || row.previousElementSibling
+    row.remove()
+    updateRouteLabels()
+    next?.querySelector('input').focus()
+    updateForm()
+  })
+  route.append(row)
+  updateRouteLabels()
+  if (focus) input.focus()
+}
+
+function validate(data) {
+  const km = form.elements.km
+  const price = form.elements.price
+  const number = form.elements.number
+  const car = form.elements.car
+  const firstPoint = route.querySelector('input')
+  km.setCustomValidity(data.km && !decimalParts(data.km, 4) ? 'Введіть кілометраж до 1 000 000 км, до 4 знаків після коми.' : '')
+  price.setCustomValidity(data.price && !decimalParts(data.price, 2) ? 'Введіть тариф до 1 000 000 грн/км, до 2 знаків після коми.' : '')
+  number.setCustomValidity(number.value && !data.number ? 'Введіть номер документа.' : '')
+  car.setCustomValidity(car.value && !data.car ? 'Вкажіть автомобіль.' : '')
+  firstPoint.setCustomValidity(data.points.join(' - ').length > 700 ? 'Скоротіть опис маршруту до 700 символів.' : firstPoint.value && !firstPoint.value.trim() ? 'Вкажіть пункт відправлення.' : '')
+}
+
+function updateForm(delay = 400) {
+  const data = getData()
+  validate(data)
+  const [net, vat, gross] = amounts(data.km, data.price)
+  get('net').value = currency(net)
+  get('vat').value = currency(vat)
+  get('total').value = currency(gross)
+  get('file-name').textContent = fileNames[activeDocument] + (data.number ? ` № ${data.number}` : '')
+  const maps = get('maps')
+  const hasRoute = data.points.length > 1
+  maps.setAttribute('aria-disabled', String(!hasRoute))
+  if (hasRoute) {
+    maps.href = `https://www.google.com/maps/dir/${data.points.map(encodeURIComponent).join('/')}`
+  } else {
+    maps.removeAttribute('href')
+  }
+  setStatus(get('export-status'))
+  clearTimeout(previewTimer)
+  const version = ++previewVersion
+  previewTimer = setTimeout(() => refreshPreview(data, version), delay)
+}
+
+async function requestDocument(kind, format, data, signal) {
+  const headers = { 'Content-Type': 'application/json' }
+  if (cloudEnabled) {
+    if (!cloudUser) throw new Error('Увійдіть, щоб сформувати документ.')
+    headers.Authorization = `Bearer ${await cloudUser.getIdToken()}`
+  }
+  const res = await fetch(api, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ document: kind, format, data }),
+    signal,
+  })
+  if (!res.ok) {
+    const failure = await res.json().catch(() => ({}))
+    throw new Error(failure.error || 'Сервіс документів тимчасово недоступний.')
+  }
+  return res
+}
+
+async function refreshPreview(data, version) {
+  previewRequest?.abort()
+  previewRequest = new AbortController()
+  const controller = previewRequest
+  const kind = activeDocument
+  if (image.hidden) {
+    imageStatus.hidden = false
+    setStatus(imageStatus, 'Завантаження передперегляду…')
+  }
+  if (!decimalParts(data.km, 4)) data.km = ''
+  if (!decimalParts(data.price, 2)) data.price = ''
+  if (data.points.join(' - ').length > 700) return
+  try {
+    const res = await requestDocument(kind, 'png', data, controller.signal)
+    const blob = await res.blob()
+    if (version !== previewVersion) return
+    const nextUrl = URL.createObjectURL(blob)
+    image.src = nextUrl
+    image.alt = kind === 'act' ? 'Передперегляд акта' : 'Передперегляд рахунку'
+    image.hidden = false
+    imageStatus.hidden = true
+    const pages = res.headers.get('X-Document-Pages')
+    get('page-label').textContent = `${kind === 'act' ? 'A4' : 'Letter'}${pages && pages !== '1' ? ` · Сторінок ${pages}` : ''}`
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+    previewUrl = nextUrl
+  } catch (error) {
+    if (version !== previewVersion || controller.signal.aborted) return
+    image.hidden = true
+    imageStatus.hidden = false
+    setStatus(imageStatus, error.message, true)
+  }
+}
+
+function selectDocument(button) {
+  const kind = button.dataset.document
+  if (kind === activeDocument) return
+  activeDocument = kind
+  for (const tab of tabs) {
+    const isActive = tab === button
+    tab.setAttribute('aria-selected', String(isActive))
+    tab.tabIndex = isActive ? 0 : -1
+  }
+  get('paper').setAttribute('aria-labelledby', button.id)
+  get('paper').scrollTop = 0
+  get('page-label').textContent = kind === 'act' ? 'A4' : 'Letter'
+  image.hidden = true
+  for (const action of exportButtons) {
+    action.setAttribute('aria-label', `Завантажити ${fileAccusatives[kind]} у ${action.dataset.export === 'pdf' ? 'PDF' : 'Word'}`)
+  }
+  updateForm(0)
+}
+
+async function downloadDocument(format) {
+  if (pendingExport || !form.reportValidity()) return
+  const kind = activeDocument
+  const data = getData()
+  const label = fileNames[kind]
+  pendingExport = true
+  for (const button of exportButtons) button.disabled = true
+  setStatus(get('export-status'), `Формуємо документ «${label}»…`)
+  try {
+    const response = await requestDocument(kind, format, data)
+    const url = URL.createObjectURL(await response.blob())
+    const link = document.createElement('a')
+    link.href = url
+    const number = data.number.replace(/[<>:"/\\|?*]+/g, '-')
+    link.download = `${label} № ${number}.${format}`
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 30000)
+    setStatus(get('export-status'), `${label} завантажено у форматі ${format === 'pdf' ? 'PDF' : 'Word'}.`)
+  } catch (error) {
+    setStatus(get('export-status'), error.message, true)
+  } finally {
+    pendingExport = false
+    for (const button of exportButtons) button.disabled = false
+  }
+}
+
+function readRecords() {
+  if (cloudUser) return cloudRecords
+  try {
+    const data = JSON.parse(localStorage.getItem(recordKey) || '[]')
+    return Array.isArray(data) ? data.filter(record => record?.id && record.data?.number && Array.isArray(record.data.points)) : []
+  } catch {
+    return []
+  }
+}
+
+async function deleteRecord(record) {
+  if (!window.confirm(`Видалити рейс № ${record.data.number} з архіву?`)) return
+  try {
+    if (cloudUser) {
+      if (!cloudReady) throw new Error('Хмарний архів недоступний. Спробуйте після підключення.')
+      await cloud.remove(cloudUser.uid, record.id, record.revision)
+    } else if (!writeRecords(readRecords().filter(item => item.id !== record.id))) {
+      return
+    }
+    if (selectedId === record.id) {
+      selectedId = null
+      selectedRevision = null
+      get('title').textContent = 'Новий рейс'
+    }
+    renderRecords()
+  } catch (error) {
+    setStatus(get('save-status'), cloudError(error, 'Не вдалося видалити рейс.'), true)
+  }
+}
+
+function writeRecords(records) {
+  try {
+    localStorage.setItem(recordKey, JSON.stringify(records))
+    return true
+  } catch {
+    setStatus(get('save-status'), 'Не вдалося зберегти рейс у цьому браузері.', true)
+    return false
+  }
+}
+
+function renderRecords() {
+  const records = readRecords()
+  const query = get('search').value.trim().toLocaleLowerCase('uk-UA')
+  const list = get('records')
+  list.replaceChildren()
+  get('count').textContent = records.length
+  const matches = records.filter(({ data }) => [data.number, data.car, ...data.points].join(' ').toLocaleLowerCase('uk-UA').includes(query))
+  get('archive-empty').hidden = matches.length > 0
+  get('archive-empty').querySelector('p').textContent = query ? 'Нічого не знайдено' : 'Архів поки порожній'
+  for (const record of matches) {
+    const li = document.createElement('li')
+    const open = document.createElement('button')
+    const remove = document.createElement('button')
+    const number = document.createElement('strong')
+    const description = document.createElement('span')
+    open.type = remove.type = 'button'
+    open.className = 'trip-record-open'
+    open.setAttribute('aria-current', String(record.id === selectedId))
+    number.textContent = `Рейс № ${record.data.number}`
+    description.textContent = record.data.points.join(' – ')
+    open.append(number, description)
+    open.addEventListener('click', () => loadRecord(record))
+    remove.className = 'trip-record-delete'
+    remove.setAttribute('aria-label', `Видалити рейс № ${record.data.number}`)
+    remove.innerHTML = `<span data-icon="x">${icon('x')}</span>`
+    remove.addEventListener('click', () => deleteRecord(record))
+    li.append(open, remove)
+    list.append(li)
+  }
+}
+
+function loadRecord(record) {
+  selectedId = record.id
+  selectedRevision = record.revision ?? null
+  const data = record.data
+  for (const name of ['number', 'date', 'car', 'km', 'price']) form.elements[name].value = data[name] || ''
+  route.replaceChildren()
+  const points = [...data.points]
+  while (points.length < 2) points.push('')
+  for (const point of points) addPoint(point)
+  get('title').textContent = `Рейс № ${data.number}`
+  setStatus(get('save-status'))
+  updateForm(0)
+  renderRecords()
+  get('title').focus()
+}
+
+function newRecord(focus = false) {
+  selectedId = null
+  selectedRevision = null
+  form.reset()
+  const now = new Date()
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  form.elements.date.value = today
+  route.replaceChildren()
+  addPoint()
+  addPoint()
+  get('title').textContent = 'Новий рейс'
+  setStatus(get('save-status'))
+  updateForm(0)
+  renderRecords()
+  if (focus) form.elements.number.focus()
+}
+
+form.addEventListener('input', () => {
+  setStatus(get('save-status'))
+  updateForm()
+})
+form.addEventListener('submit', async event => {
+  event.preventDefault()
+  if (saving) return
+  const data = getData()
+  const allRecords = readRecords()
+  const duplicate = allRecords.some(record => record.id !== selectedId && record.data.number.toLocaleLowerCase('uk-UA') === data.number.toLocaleLowerCase('uk-UA'))
+  if (duplicate) {
+    setStatus(get('save-status'), 'Рейс із цим номером уже є в архіві.', true)
+    form.elements.number.focus()
+    return
+  }
+  const user = cloudUser
+  const currentId = selectedId
+  const saveButton = form.querySelector('[type="submit"]')
+  try {
+    if (user) {
+      if (!cloudReady) throw new Error('Хмарний архів недоступний. Спробуйте після підключення.')
+      saving = saveButton.disabled = true
+      get('new').disabled = true
+      const record = await cloud.save(user.uid, currentId, selectedRevision, data)
+      if (cloudUser !== user || selectedId !== currentId) return
+      selectedId = record.id
+      selectedRevision = record.revision
+    } else {
+      const id = currentId || (globalThis.crypto?.randomUUID?.() ?? String(Date.now()))
+      if (!writeRecords([{ id, data }, ...allRecords.filter(record => record.id !== id)])) return
+      selectedId = id
+    }
+    get('title').textContent = `Рейс № ${data.number}`
+    setStatus(get('save-status'), 'Рейс збережено.')
+    renderRecords()
+  } catch (error) {
+    setStatus(get('save-status'), cloudError(error, 'Не вдалося зберегти рейс.'), true)
+  } finally {
+    saving = saveButton.disabled = false
+    get('new').disabled = false
+  }
+})
+get('add-point').addEventListener('click', () => {
+  addPoint('', true)
+  updateForm()
+})
+get('new').addEventListener('click', () => newRecord(true))
+get('search').addEventListener('input', renderRecords)
+window.addEventListener('storage', event => {
+  if (event.key === recordKey && !cloudUser) renderRecords()
+})
+
+function cloudError(error, fallback) {
+  return error?.code ? fallback : error?.message || fallback
+}
+
+async function setupCloud() {
+  const login = get('login')
+  const logout = document.getElementById('trip-sign-out')
+  const status = get('cloud-status')
+  status.hidden = false
+  setStatus(status, 'Підключення до Firebase…')
+  try {
+    cloud = await connectCloudArchive(firebaseConfig, user => {
+      const changed = cloudUser?.uid !== user?.uid
+      cloudUser = user
+      cloudReady = false
+      cloudRecords = []
+      login.hidden = Boolean(user)
+      logout.hidden = !user
+      get('archive-location').textContent = user ? 'Хмарний архів «Ерідон»' : 'Архів у цьому браузері'
+      setStatus(status, user ? 'Підключення до хмарного архіву…' : 'Увійдіть, щоб працювати з хмарним архівом і документами.')
+      if (changed) {
+        for (const group of Object.keys(sessionSuggestions)) delete sessionSuggestions[group]
+        image.hidden = true
+        newRecord()
+      }
+    }, (records, ready, error) => {
+      cloudRecords = records
+      cloudReady = ready
+      setStatus(status, error || (ready ? 'Хмарний архів підключено' : 'Очікування зв’язку з Firestore…'), Boolean(error))
+      renderRecords()
+    })
+  } catch {
+    setStatus(status, 'Firebase недоступний. Спробуйте оновити сторінку.', true)
+    return
+  }
+  login.addEventListener('submit', async event => {
+    event.preventDefault()
+    const button = login.querySelector('button')
+    button.disabled = true
+    try {
+      await cloud.signIn(login.elements.email.value.trim(), login.elements.password.value)
+      login.reset()
+    } catch {
+      setStatus(status, 'Не вдалося увійти. Перевірте пошту та пароль.', true)
+    } finally {
+      button.disabled = false
+    }
+  })
+  logout.addEventListener('click', () => {
+    cloud.signOut().catch(() => setStatus(status, 'Не вдалося вийти. Спробуйте ще раз.', true))
+  })
+}
+
+for (const button of exportButtons) {
+  button.addEventListener('click', () => downloadDocument(button.dataset.export))
+}
+for (const [index, tab] of tabs.entries()) {
+  tab.addEventListener('click', () => selectDocument(tab))
+  tab.addEventListener('keydown', event => {
+    const destination = { ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key]
+    if (destination === undefined) return
+    event.preventDefault()
+    tabs[destination].focus()
+    selectDocument(tabs[destination])
+  })
+}
+if (matchMedia('(max-width: 880px)').matches) archive.open = false
+installSuggestions(form.elements.car, 'car')
+installSuggestions(form.elements.price, 'price')
+newRecord()
+if (cloudEnabled) setupCloud()

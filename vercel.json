@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "api/eridon-documents.js": { "maxDuration": 45 }
+  }
+}
