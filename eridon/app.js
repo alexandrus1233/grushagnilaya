@@ -35,7 +35,6 @@ const printButton = get('print')
 const printFrame = document.getElementById('trip-print-frame')
 const previewFrame = get('preview-frame')
 const previewStatus = get('preview-loading')
-const suggestionKey = 'trip-documents-eridon-suggestions-v1'
 const suggestionLabels = {
   car: 'Попередні автомобілі',
   price: 'Попередні тарифи',
@@ -53,7 +52,6 @@ let previewVersion = 0
 let pendingExport = false
 let templates
 let templateLoadFailed = false
-const sessionSuggestions = {}
 let cloud
 let cloudRecords = []
 let cloudReady = false
@@ -82,6 +80,7 @@ function getData() {
 
 function suggestionValue(group, raw) {
   const value = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : ''
+  if (group === 'point') return value.replace(/^:\s*/, '')
   if (group !== 'price') return value
   const price = decimalParts(value, 2)
   if (!price) return ''
@@ -89,52 +88,18 @@ function suggestionValue(group, raw) {
   return `${cents / 100n},${String(cents % 100n).padStart(2, '0')}`
 }
 
-function uniqueSuggestions(group, values) {
-  const seen = new Set()
-  return values.map(value => suggestionValue(group, value)).filter(value => {
-    const key = value.toLocaleLowerCase('uk-UA')
-    if (!key || seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-}
-
-function readSuggestionHistory() {
-  try {
-    return JSON.parse(localStorage.getItem(suggestionKey) || '{}') || {}
-  } catch {
-    return {}
-  }
-}
-
-function storedSuggestions(history, group) {
-  return Array.isArray(history[group]) ? history[group] : []
-}
-
-function rememberSuggestion(group, input) {
-  const value = suggestionValue(group, input.value)
-  if (!value) return
-  const history = readSuggestionHistory()
-  const values = uniqueSuggestions(group, [value, ...storedSuggestions(sessionSuggestions, group), ...storedSuggestions(history, group)])
-  try {
-    localStorage.setItem(suggestionKey, JSON.stringify({ ...history, [group]: values }))
-    delete sessionSuggestions[group]
-  } catch {
-    sessionSuggestions[group] = values
-  }
-}
-
 function installSuggestions(input, group) {
-  input.addEventListener('change', () => rememberSuggestion(group, input))
+  const normalize = {
+    point: window.normalizeTripAddress,
+    price: value => value.trim().replace('.', ','),
+  }
   window.installTripSuggestions(input, {
     label: suggestionLabels[group],
     getValues() {
-      const previous = storedSuggestions(readSuggestionHistory(), group)
-      const archived = readRecords().flatMap(({ data }) => group === 'point' ? data.points : [data[group]])
-      return uniqueSuggestions(group, [...storedSuggestions(sessionSuggestions, group), ...previous, ...archived])
+      return readRecords().flatMap(({ data }) => group === 'point' ? data.points : [data[group]])
+        .map(value => suggestionValue(group, value))
     },
-    onChoose: () => rememberSuggestion(group, input),
-    normalize: value => value.trim().toLocaleLowerCase('uk-UA').replace(group === 'price' ? '.' : /\s+/g, group === 'price' ? ',' : ' '),
+    normalize: normalize[group],
   })
 }
 

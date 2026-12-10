@@ -1,5 +1,11 @@
 (() => {
   let nextListId = 0
+
+  function normalizeTripAddress(value) {
+    const words = value.normalize('NFKC').toLocaleLowerCase('uk-UA').replace(/['’ʼ`]/g, '')
+    return words.match(/[\p{L}\p{M}]+|\p{N}+/gu)?.join(' ') ?? ''
+  }
+
   function installTripSuggestions(input, {
     label, getValues, onChoose, onRemove,
     normalize = value => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('uk-UA'),
@@ -148,4 +154,5 @@
   }
 
   window.installTripSuggestions = installTripSuggestions
+  window.normalizeTripAddress = normalizeTripAddress
 })()
