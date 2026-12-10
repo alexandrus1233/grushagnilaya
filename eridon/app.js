@@ -1,7 +1,7 @@
 import { amounts, currency, decimalParts } from './formulas.js'
 import { cloudEnabled, firebaseConfig } from './firebase-config.js'
 import { connectCloudArchive } from './archive-cloud.js'
-import { buildWord, importWordTemplates, loadSavedTemplates, saveTemplates } from './word-documents.js'
+import { buildWord, loadWordTemplates } from './word-documents.js'
 
 const icons = {
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -35,7 +35,6 @@ const printButton = get('print')
 const printFrame = document.getElementById('trip-print-frame')
 const previewFrame = get('preview-frame')
 const previewStatus = get('preview-loading')
-const templatePicker = get('templates-input')
 const suggestionKey = 'trip-documents-eridon-suggestions-v1'
 const suggestionLabels = {
   car: 'Попередні автомобілі',
@@ -53,6 +52,7 @@ let previewTimer
 let previewVersion = 0
 let pendingExport = false
 let templates
+let templateLoadFailed = false
 const sessionSuggestions = {}
 let cloud
 let cloudRecords = []
@@ -221,7 +221,10 @@ function fitPreview() {
 async function refreshPreview(data, version) {
   const kind = activeDocument
   if (!templates) {
-    setStatus(previewStatus, 'Виберіть ZIP із шаблонами акта й рахунку.')
+    const message = templateLoadFailed
+      ? 'Не вдалося завантажити шаблони Word. Оновіть сторінку.'
+      : 'Завантажуємо шаблони акта й рахунка…'
+    setStatus(previewStatus, message, templateLoadFailed)
     return
   }
   const preview = previewFrame.contentDocument
@@ -348,30 +351,6 @@ async function printDocuments() {
   } finally {
     pendingExport = false
     setOutputButtons()
-  }
-}
-
-async function chooseTemplates() {
-  const file = templatePicker.files?.[0]
-  if (!file) return
-  const button = get('templates-button')
-  button.disabled = true
-  try {
-    templates = await importWordTemplates(file)
-    setOutputButtons()
-    previewFrame.hidden = true
-    updateForm(0)
-    try {
-      await saveTemplates(templates)
-      setStatus(get('export-status'), 'Шаблони збережено в цьому браузері.')
-    } catch {
-      setStatus(get('export-status'), 'Шаблони доступні у цій вкладці до її закриття.')
-    }
-  } catch (error) {
-    setStatus(get('export-status'), error.message, true)
-  } finally {
-    button.disabled = false
-    templatePicker.value = ''
   }
 }
 
@@ -545,8 +524,6 @@ async function setupCloud() {
 
 exportButton.addEventListener('click', downloadDocument)
 printButton.addEventListener('click', printDocuments)
-get('templates-button').addEventListener('click', () => templatePicker.click())
-templatePicker.addEventListener('change', chooseTemplates)
 previewFrame.addEventListener('load', () => updateForm(0))
 new ResizeObserver(fitPreview).observe(get('paper'))
 for (const [index, tab] of tabs.entries()) {
@@ -563,12 +540,14 @@ if (matchMedia('(max-width: 880px)').matches) archive.open = false
 installSuggestions(form.elements.car, 'car')
 installSuggestions(form.elements.price, 'price')
 newRecord()
-loadSavedTemplates().then(saved => {
-  if (templates || !saved?.act || !saved?.invoice) return
-  templates = saved
+loadWordTemplates().then(defaults => {
+  templates = defaults
   setOutputButtons()
   updateForm(0)
-}).catch(() => {})
+}).catch(() => {
+  templateLoadFailed = true
+  updateForm(0)
+})
 if (cloudEnabled) setupCloud()
 else {
   document.getElementById('trip-cloud-status').textContent = 'Firestore вимкнено для тесту'
