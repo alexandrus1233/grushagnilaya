@@ -147,7 +147,7 @@
           <div class="trip-viewport" id="trip-paper" role="tabpanel" aria-labelledby="trip-act-tab" tabindex="0">
             <iframe class="trip-paper" id="trip-preview-frame" src="./preview.html" title="Передперегляд акта" sandbox="allow-same-origin" hidden></iframe>
             <div class="trip-preview-loading" id="trip-preview-loading" role="status">
-              Виберіть ZIP із шаблонами акта й рахунку.
+              Завантажуємо шаблони акта й рахунка…
             </div>
           </div>
           <footer class="trip-preview-foot">
@@ -156,10 +156,6 @@
               <div><strong id="trip-file-name">Акт</strong><small id="trip-page-label">A4</small></div>
             </div>
             <div class="trip-exports">
-              <input id="trip-templates-input" type="file" accept=".zip,application/zip" hidden>
-              <button class="trip-button trip-button-outline" id="trip-templates-button" type="button">
-                <span data-icon="folder" aria-hidden="true"></span> Шаблони Word
-              </button>
               <button class="trip-button trip-button-outline" id="trip-print" type="button" disabled>
                 <span data-icon="print" aria-hidden="true"></span> Друк / PDF
               </button>
