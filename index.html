@@ -228,11 +228,14 @@
     </style>
     <link rel="stylesheet" href="./site-shell.css">
     <link rel="stylesheet" href="./legacy-theme.css">
+    <link rel="stylesheet" href="./trip-suggestions.css">
+    <link rel="icon" href="./eridon/favicon.svg" type="image/svg+xml">
+    <script src="./trip-suggestions.js"></script>
 </head>
 <body>
     <header class="topbar site-nav">
         <a class="brand" href="#trip-editor">
-            <span class="brand-icon" aria-hidden="true">▤</span>
+            <img class="brand-icon" src="./eridon/favicon.svg" alt="">
             <span>Документи рейсів<small>Акти та рахунки</small></span>
         </a>
         <nav class="site-nav-links" aria-label="Розділи сайту">
@@ -241,8 +244,6 @@
         </nav>
         <div class="connection-status" id="fb_status" role="status" data-state="loading">Підключення до Firestore</div>
     </header>
-    <datalist id="route_suggestions"></datalist>
-    <datalist id="car_suggestions"></datalist>
     <div class="interface-wrapper">
         <aside class="sidebar panel" aria-labelledby="archive-title">
             <div class="panel-heading">
@@ -286,7 +287,7 @@
                             </div>
                             <div class="full-width">
                                 <label for="car_input">Марка й номер авто</label>
-                                <input type="text" id="car_input" list="car_suggestions" oninput="updateDoc()">
+                                <div class="trip-suggest-control"><input type="text" id="car_input" oninput="updateDoc()"></div>
                             </div>
                         </div>
                     </fieldset>
@@ -307,7 +308,7 @@
                             </div>
                             <div>
                                 <label for="price">Тариф, грн/км</label>
-                                <input type="number" id="price" step="0.01" inputmode="decimal" oninput="updateDoc()">
+                                <div class="trip-suggest-control"><input type="text" id="price" inputmode="decimal" oninput="updateDoc()"></div>
                             </div>
                             <div class="full-width">
                                 <label for="sum_words">Сума словами</label>
@@ -582,8 +583,6 @@
                 setArchiveStatus(fromCache ? "offline" : "ready",
                     fromCache ? "Очікування зв’язку з Firestore" : "Firestore підключено");
                 allTripsFromCloud = snapshot.docs.map(doc => ({ ...doc.data(), fbId: doc.id }));
-                updateRouteSuggestions();
-                updateCarSuggestions();
                 const numberInput = document.getElementById('doc_num');
                 if (!fromCache && !currentRecordFbId && !isSaving &&
                     !numberInput.dataset.edited && numberInput.value === previousNumber) {
@@ -603,46 +602,51 @@
             createNewRecord();
         }
 
-        function updateRouteSuggestions() {
-            let allPoints = new Set();
-            allTripsFromCloud.forEach(record => {
-                if (record.routePoints) {
-                    record.routePoints.forEach(pt => {
-                        if(pt.trim() !== "") allPoints.add(pt.trim());
-                    });
-                }
-            });
+        const hiddenCarsKey = 'trip-documents-legacy-hidden-cars-v1';
+        const hiddenCars = new Set();
+        try {
+            const saved = JSON.parse(localStorage.getItem(hiddenCarsKey) || '[]');
+            if (Array.isArray(saved)) saved.forEach(car => hiddenCars.add(car));
+        } catch {}
 
-            const datalist = document.getElementById('route_suggestions');
-            datalist.innerHTML = '';
-            allPoints.forEach(pt => {
-                const option = document.createElement('option');
-                option.value = pt;
-                datalist.appendChild(option);
+        function normalizeCar(car) {
+            return typeof car === 'string' ? car.trim().replace(/^автомобіль\s+/i, '') : '';
+        }
+
+        function carKey(car) {
+            return normalizeCar(car).replace(/\s+/g, ' ').toLocaleLowerCase('uk-UA');
+        }
+
+        function saveHiddenCars() {
+            try {
+                localStorage.setItem(hiddenCarsKey, JSON.stringify([...hiddenCars]));
+            } catch {}
+        }
+
+        function carSuggestions() {
+            const cars = [
+                ...allTripsFromCloud.map(record => record.car),
+                ...Object.values(carriersData).map(carrier => carrier.car),
+            ];
+            return cars.map(normalizeCar).filter(car => car && !hiddenCars.has(carKey(car)));
+        }
+
+        function routeSuggestions() {
+            return allTripsFromCloud.flatMap(record => Array.isArray(record.routePoints) ? record.routePoints : [])
+                .filter(point => typeof point === 'string' && point.trim());
+        }
+
+        function priceSuggestions() {
+            return allTripsFromCloud.flatMap(record => {
+                if (record.price == null || record.price === '') return [];
+                const amount = Number(String(record.price).replace(',', '.'));
+                return Number.isFinite(amount) ? [amount.toFixed(2).replace('.', ',')] : [];
             });
         }
 
-        function updateCarSuggestions() {
-            let allCars = new Set();
-            Object.values(carriersData).forEach(c => allCars.add(c.car));
-
-            allTripsFromCloud.forEach(record => {
-                if (record.car && record.car.trim() !== "") {
-                    let rawCar = record.car.trim();
-                    if (rawCar.toLowerCase().startsWith('автомобіль ')) {
-                        rawCar = rawCar.substring(11).trim();
-                    }
-                    allCars.add(rawCar);
-                }
-            });
-
-            const datalist = document.getElementById('car_suggestions');
-            datalist.innerHTML = '';
-            allCars.forEach(car => {
-                const option = document.createElement('option');
-                option.value = car;
-                datalist.appendChild(option);
-            });
+        function readPrice() {
+            const price = Number(document.getElementById('price').value.trim().replace(',', '.'));
+            return Number.isFinite(price) ? price : 0;
         }
 
         function extractNumber(docNumStr) {
@@ -761,9 +765,9 @@
                 docNum,
                 tripNum: document.getElementById('trip_num').value.trim(),
                 docDate: document.getElementById('doc_date').value,
-                car: document.getElementById('car_input').value.trim().replace(/^автомобіль\s+/i, ''),
+                car: normalizeCar(document.getElementById('car_input').value),
                 km: Number(document.getElementById('km').value) || 0,
-                price: Number(document.getElementById('price').value) || 0,
+                price: readPrice(),
                 routePoints: Array.from(document.querySelectorAll('.route-point'), input => input.value.trim()).filter(Boolean),
                 sumWords: manualWords,
                 carrier,
@@ -786,6 +790,7 @@
                 } else {
                     const ref = await trips.add({ ...tripData, createdAt: timestamp() });
                     currentRecordFbId = ref.id;
+                    if (hiddenCars.delete(carKey(tripData.car))) saveHiddenCars();
                 }
                 document.getElementById('editor-title').textContent = "Редагування рейсу";
                 showSaveStatus("Рейс збережено в архіві.", "ready");
@@ -866,13 +871,12 @@
             manualWords = null;
             showSaveStatus();
             document.getElementById('editor-title').textContent = "Новий рейс";
-            const carrierKey = document.getElementById('carrier_select').value;
             const numberInput = document.getElementById('doc_num');
             delete numberInput.dataset.edited;
             numberInput.value = getNextDocumentNumber();
             document.getElementById('trip_num').value = "";
             document.getElementById('doc_date').value = ""; 
-            document.getElementById('car_input').value = carriersData[carrierKey].car; 
+            document.getElementById('car_input').value = '';
             document.getElementById('km').value = ""; 
             document.getElementById('price').value = ""; 
             
@@ -923,7 +927,6 @@
             const input = document.createElement('input');
             input.type = 'text';
             input.className = 'route-point';
-            input.setAttribute('list', 'route_suggestions');
             input.placeholder = 'Місто, вулиця, номер будинку';
             input.value = value;
             input.oninput = updateDoc;
@@ -935,8 +938,12 @@
             btn.textContent = '×';
             btn.onclick = function() { removeRoutePoint(btn); };
             
-            row.appendChild(input);
+            const control = document.createElement('div');
+            control.className = 'trip-suggest-control';
+            control.appendChild(input);
+            row.appendChild(control);
             row.appendChild(btn);
+            window.installTripSuggestions(input, { label: 'Попередні точки маршруту', getValues: routeSuggestions });
             container.appendChild(row);
             labelRoutePoints();
             if (moveFocus) input.focus();
@@ -945,7 +952,7 @@
         function labelRoutePoints() {
             document.querySelectorAll('.route-row').forEach((row, index) => {
                 row.querySelector('input').setAttribute('aria-label', 'Точка маршруту ' + (index + 1));
-                row.querySelector('button').setAttribute('aria-label', 'Видалити точку ' + (index + 1));
+                row.querySelector('.btn-remove').setAttribute('aria-label', 'Видалити точку ' + (index + 1));
             });
         }
 
@@ -1061,7 +1068,7 @@
             const priceText = document.getElementById('price').value;
             
             const km = kmText ? parseFloat(kmText) : 0;
-            const price = priceText ? parseFloat(priceText) : 0;
+            const price = readPrice();
             const sum = km * price;
             const sumWordsGenerated = manualWords ?? getUahWords(sum);
             
@@ -1121,6 +1128,19 @@
         });
         document.querySelector('.editor-fields').addEventListener('input', () => showSaveStatus());
 
+        window.installTripSuggestions(document.getElementById('car_input'), {
+            label: 'Попередні автомобілі',
+            getValues: carSuggestions,
+            onRemove(car) {
+                hiddenCars.add(carKey(car));
+                saveHiddenCars();
+            },
+        });
+        window.installTripSuggestions(document.getElementById('price'), {
+            label: 'Попередні тарифи',
+            getValues: priceSuggestions,
+            normalize: value => value.trim().replace('.', ','),
+        });
         createNewRecord();
         setArchiveStatus("loading", "Підключення до Firestore");
         connectArchive();

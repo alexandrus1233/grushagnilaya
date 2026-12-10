@@ -1,0 +1,71 @@
+.trip-suggest-control {
+  position: relative;
+  min-width: 0;
+}
+.trip-suggest-control input { padding-right: 39px; }
+.trip-suggest-toggle {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: 4px;
+  right: 4px;
+  width: 31px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #546780;
+  background: transparent;
+}
+.trip-suggest-toggle:is(:hover, [aria-expanded="true"]) {
+  color: #3458d4;
+  background: #edf2ff;
+}
+.trip-suggest-toggle svg { width: 17px; height: 17px; }
+.trip-suggest-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 5px);
+  inset-inline: 0;
+  overflow: auto;
+  max-height: 230px;
+  padding: 4px;
+  border: 1px solid #d7e0f0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 17px #1c315b24;
+  color: #15213b;
+  font-size: 13px;
+  font-weight: 400;
+}
+.trip-suggest-menu ul { margin: 0; padding: 0; list-style: none; }
+.trip-suggest-menu li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 9px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.trip-suggest-menu li:is(:hover, [aria-selected="true"]) {
+  color: #2448b8;
+  background: #eef3ff;
+}
+.trip-suggest-menu li:has(.trip-suggest-remove) { padding-block: 3px; padding-right: 3px; }
+.trip-suggest-menu .trip-suggest-remove {
+  flex: none;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #6c7b91;
+  font: 18px/1 system-ui, sans-serif;
+}
+.trip-suggest-menu .trip-suggest-remove:hover { color: #9e2939; background: #fff2f4; }
+.trip-suggest-menu .trip-suggest-empty { margin: 0; padding: 7px 8px; color: #52617a; font-size: 12px; }

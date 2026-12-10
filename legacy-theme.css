@@ -46,4 +46,5 @@
   .preview-paper {
     background: radial-gradient(#bac7dd 0.65px, transparent 0.65px) 0 0 / 12px 12px, #eaf0f8;
   }
+  .route-row .trip-suggest-control { flex: 1 1 auto; }
 }

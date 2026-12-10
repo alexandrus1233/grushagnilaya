@@ -15,9 +15,9 @@ const icons = {
   calculator: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M9 11h.01M15 11h.01M9 15h.01M15 15h.01M9 18h.01M15 18h.01"/>',
   save: '<path d="M4 4h13l3 3v13H4zM8 4v5h7V4m-7 16v-7h8v7"/>',
   file: '<path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/>',
+  print: '<path d="M7 8V3h10v5m-10 9H4V9h16v8h-3M7 13h10v8H7zm10-2h.01"/>',
   download: '<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>',
   x: '<path d="m6 6 12 12M18 6 6 18"/>',
-  chevron: '<path d="m6 9 6 6 6-6"/>',
 }
 
 function icon(name) {
@@ -31,6 +31,8 @@ const route = get('route-points')
 const archive = get('archive')
 const tabs = [...root.querySelectorAll('[data-document]')]
 const exportButton = get('export-word')
+const printButton = get('print')
+const printFrame = document.getElementById('trip-print-frame')
 const previewFrame = get('preview-frame')
 const previewStatus = get('preview-loading')
 const templatePicker = get('templates-input')
@@ -51,10 +53,8 @@ let previewTimer
 let previewVersion = 0
 let pendingExport = false
 let templates
-let suggestionListId = 0
 const sessionSuggestions = {}
 let cloud
-let cloudUser = null
 let cloudRecords = []
 let cloudReady = false
 let archiveBusy = false
@@ -101,14 +101,10 @@ function uniqueSuggestions(group, values) {
 
 function readSuggestionHistory() {
   try {
-    return JSON.parse(localStorage.getItem(suggestionsStorageKey()) || '{}') || {}
+    return JSON.parse(localStorage.getItem(suggestionKey) || '{}') || {}
   } catch {
     return {}
   }
-}
-
-function suggestionsStorageKey() {
-  return cloudUser ? `${suggestionKey}:${cloudUser.uid}` : suggestionKey
 }
 
 function storedSuggestions(history, group) {
@@ -121,7 +117,7 @@ function rememberSuggestion(group, input) {
   const history = readSuggestionHistory()
   const values = uniqueSuggestions(group, [value, ...storedSuggestions(sessionSuggestions, group), ...storedSuggestions(history, group)])
   try {
-    localStorage.setItem(suggestionsStorageKey(), JSON.stringify({ ...history, [group]: values }))
+    localStorage.setItem(suggestionKey, JSON.stringify({ ...history, [group]: values }))
     delete sessionSuggestions[group]
   } catch {
     sessionSuggestions[group] = values
@@ -129,115 +125,16 @@ function rememberSuggestion(group, input) {
 }
 
 function installSuggestions(input, group) {
-  const control = input.parentElement
-  const label = suggestionLabels[group]
-  const toggle = document.createElement('button')
-  const menu = document.createElement('div')
-  const list = document.createElement('ul')
-  const empty = document.createElement('p')
-  let options = []
-  let activeIndex = -1
-
-  list.id = `trip-suggestions-${++suggestionListId}`
-  list.setAttribute('role', 'listbox')
-  list.setAttribute('aria-label', label)
-  input.setAttribute('role', 'combobox')
-  input.setAttribute('aria-autocomplete', 'list')
-  input.setAttribute('aria-controls', list.id)
-  input.setAttribute('autocomplete', 'off')
-  toggle.className = 'trip-suggest-toggle'
-  toggle.type = 'button'
-  toggle.tabIndex = -1
-  toggle.innerHTML = icon('chevron')
-  toggle.setAttribute('aria-label', label)
-  toggle.setAttribute('aria-controls', list.id)
-  menu.className = 'trip-suggest-menu'
-  empty.className = 'trip-suggest-empty'
-  empty.textContent = 'Попередніх значень поки немає'
-  empty.setAttribute('role', 'status')
-  menu.append(list, empty)
-  control.append(toggle, menu)
-
-  function setExpanded(open) {
-    menu.hidden = !open
-    input.setAttribute('aria-expanded', String(open))
-    toggle.setAttribute('aria-expanded', String(open))
-    activeIndex = -1
-    input.removeAttribute('aria-activedescendant')
-  }
-
-  function choose(index) {
-    input.value = options[index]
-    rememberSuggestion(group, input)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    setExpanded(false)
-  }
-
-  function show(query, showEmpty = false) {
-    const previous = storedSuggestions(readSuggestionHistory(), group)
-    const archived = readRecords().flatMap(({ data }) => group === 'point' ? data.points : [data[group]])
-    const search = query.trim().toLocaleLowerCase('uk-UA').replace(group === 'price' ? '.' : /\s+/g, group === 'price' ? ',' : ' ')
-    const matches = uniqueSuggestions(group, [...storedSuggestions(sessionSuggestions, group), ...previous, ...archived])
-    options = matches.filter(value => value.toLocaleLowerCase('uk-UA').includes(search))
-    list.replaceChildren()
-    options.forEach((value, index) => {
-      const option = document.createElement('li')
-      option.id = `${list.id}-${index}`
-      option.setAttribute('role', 'option')
-      option.setAttribute('aria-selected', 'false')
-      option.textContent = value
-      option.addEventListener('click', () => choose(index))
-      list.append(option)
-    })
-    list.hidden = !options.length
-    empty.hidden = Boolean(options.length)
-    menu.scrollTop = 0
-    setExpanded(Boolean(options.length) || showEmpty)
-  }
-
-  function highlight(index) {
-    list.children[activeIndex]?.setAttribute('aria-selected', 'false')
-    activeIndex = index
-    const option = list.children[index]
-    option.setAttribute('aria-selected', 'true')
-    input.setAttribute('aria-activedescendant', option.id)
-    option.scrollIntoView({ block: 'nearest' })
-  }
-
-  setExpanded(false)
   input.addEventListener('change', () => rememberSuggestion(group, input))
-  input.addEventListener('blur', () => setExpanded(false))
-  input.addEventListener('click', () => show(input.value))
-  input.addEventListener('input', event => {
-    if (event.isTrusted && !event.isComposing) show(input.value)
-  })
-  input.addEventListener('keydown', event => {
-    if (event.isComposing) return
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      if (menu.hidden) show('', true)
-      if (options.length) {
-        const step = event.key === 'ArrowDown' ? 1 : -1
-        const from = activeIndex === -1 && step === -1 ? 0 : activeIndex
-        highlight((from + step + options.length) % options.length)
-      }
-      event.preventDefault()
-    } else if (!menu.hidden && event.key === 'Escape') {
-      setExpanded(false)
-      event.preventDefault()
-    } else if (!menu.hidden && event.key === 'Enter' && activeIndex !== -1) {
-      choose(activeIndex)
-      event.preventDefault()
-    }
-  })
-  toggle.addEventListener('pointerdown', event => event.preventDefault())
-  menu.addEventListener('pointerdown', event => {
-    if (event.target.closest('[role="option"]')) event.preventDefault()
-  })
-  toggle.addEventListener('click', () => {
-    const open = menu.hidden
-    input.focus()
-    if (open) show('', true)
-    else setExpanded(false)
+  window.installTripSuggestions(input, {
+    label: suggestionLabels[group],
+    getValues() {
+      const previous = storedSuggestions(readSuggestionHistory(), group)
+      const archived = readRecords().flatMap(({ data }) => group === 'point' ? data.points : [data[group]])
+      return uniqueSuggestions(group, [...storedSuggestions(sessionSuggestions, group), ...previous, ...archived])
+    },
+    onChoose: () => rememberSuggestion(group, input),
+    normalize: value => value.trim().toLocaleLowerCase('uk-UA').replace(group === 'price' ? '.' : /\s+/g, group === 'price' ? ',' : ' '),
   })
 }
 
@@ -388,7 +285,7 @@ async function downloadDocument() {
   const data = getData()
   const label = fileNames[kind]
   pendingExport = true
-  exportButton.disabled = true
+  setOutputButtons()
   setStatus(get('export-status'), `Формуємо документ «${label}»…`)
   try {
     const doc = await buildWord(templates[kind], data)
@@ -406,7 +303,51 @@ async function downloadDocument() {
     setStatus(get('export-status'), error.message, true)
   } finally {
     pendingExport = false
-    exportButton.disabled = false
+    setOutputButtons()
+  }
+}
+
+function setOutputButtons() {
+  exportButton.disabled = printButton.disabled = !templates || pendingExport
+}
+
+async function printDocuments() {
+  if (pendingExport || !templates || !form.reportValidity()) return
+  pendingExport = true
+  setOutputButtons()
+  setStatus(get('export-status'), 'Готуємо два акти й рахунок до друку…')
+  try {
+    const doc = printFrame.contentDocument
+    if (doc?.URL !== printFrame.src || !doc.body) throw new Error('Перегляд для друку ще завантажується.')
+    const data = getData()
+    const [actBlob, invoiceBlob] = await Promise.all([
+      buildWord(templates.act, data),
+      buildWord(templates.invoice, data),
+    ])
+    const styles = doc.createElement('div')
+    const act = doc.createElement('div')
+    const invoice = doc.createElement('div')
+    act.className = 'trip-print-document'
+    invoice.className = 'trip-print-document'
+    const options = { useBase64URL: true, renderAltChunks: false, renderComments: false }
+    const invoiceStyles = doc.createElement('div')
+    styles.hidden = invoiceStyles.hidden = true
+    await Promise.all([
+      window.docx.renderAsync(actBlob, act, styles, { ...options, className: 'trip-print-act' }),
+      window.docx.renderAsync(invoiceBlob, invoice, invoiceStyles, { ...options, className: 'trip-print-invoice' }),
+    ])
+    act.querySelector('table')?.classList.add('act-approval-preview')
+    doc.body.className = 'trip-print-mode'
+    doc.body.replaceChildren(styles, invoiceStyles, act, act.cloneNode(true), invoice)
+    await doc.fonts.ready
+    printFrame.contentWindow.focus()
+    printFrame.contentWindow.print()
+    setStatus(get('export-status'))
+  } catch (error) {
+    setStatus(get('export-status'), error.message || 'Не вдалося підготувати документи до друку.', true)
+  } finally {
+    pendingExport = false
+    setOutputButtons()
   }
 }
 
@@ -417,7 +358,7 @@ async function chooseTemplates() {
   button.disabled = true
   try {
     templates = await importWordTemplates(file)
-    exportButton.disabled = pendingExport
+    setOutputButtons()
     previewFrame.hidden = true
     updateForm(0)
     try {
@@ -435,18 +376,16 @@ async function chooseTemplates() {
 }
 
 function readRecords() {
-  return cloudUser ? cloudRecords : []
+  return cloudRecords
 }
 
 function updateArchiveControls() {
-  const ready = Boolean(cloud && cloudUser && cloudReady)
+  const ready = Boolean(cloud && cloudReady)
   get('save').disabled = !ready || archiveBusy
   get('new').disabled = archiveBusy
-  document.getElementById('trip-sign-out').disabled = archiveBusy
 }
 
 function archiveError() {
-  if (!cloudUser) return 'Увійдіть, щоб працювати з хмарним архівом.'
   if (!cloudReady || !cloud) return 'Хмарний архів недоступний. Спробуйте після підключення.'
   return ''
 }
@@ -462,7 +401,7 @@ async function deleteRecord(record) {
   archiveBusy = true
   updateArchiveControls()
   try {
-    await cloud.remove(cloudUser.uid, record.id, record.revision)
+    await cloud.remove(record.id, record.revision)
     if (selectedId === record.id) {
       selectedId = null
       selectedRevision = null
@@ -485,9 +424,8 @@ function renderRecords() {
   get('count').textContent = records.length
   const matches = records.filter(({ data }) => [data.number, data.car, ...data.points].join(' ').toLocaleLowerCase('uk-UA').includes(query))
   get('archive-empty').hidden = matches.length > 0
-  const empty = !cloudUser ? 'Увійдіть, щоб відкрити архів'
-    : !cloudReady ? 'Очікування доступу до хмарного архіву'
-      : query ? 'Нічого не знайдено' : 'Архів поки порожній'
+  const empty = !cloudReady ? 'Очікування зв’язку з Firestore'
+    : query ? 'Нічого не знайдено' : 'Архів поки порожній'
   get('archive-empty').querySelector('p').textContent = empty
   updateArchiveControls()
   for (const record of matches) {
@@ -558,13 +496,12 @@ form.addEventListener('submit', async event => {
     return
   }
   const data = getData()
-  const user = cloudUser
   const currentId = selectedId
   archiveBusy = true
   updateArchiveControls()
   try {
-    const record = await cloud.save(user.uid, currentId, selectedRevision, data)
-    if (cloudUser?.uid !== user.uid || selectedId !== currentId) return
+    const record = await cloud.save(currentId, selectedRevision, data)
+    if (selectedId !== currentId) return
     selectedId = record.id
     selectedRevision = record.revision
     get('title').textContent = `Рейс № ${data.number}`
@@ -589,59 +526,25 @@ function cloudError(error, fallback) {
 }
 
 async function setupCloud() {
-  const login = get('login')
-  const logout = document.getElementById('trip-sign-out')
-  const status = get('cloud-status')
-  status.hidden = false
-  setStatus(status, 'Підключення до Firebase…')
+  const status = document.getElementById('trip-cloud-status')
   try {
-    cloud = await connectCloudArchive(firebaseConfig, user => {
-      const previousUser = cloudUser
-      cloudUser = user
-      cloudReady = false
-      cloudRecords = []
-      login.hidden = Boolean(user)
-      logout.hidden = !user
-      setStatus(status, user ? 'Підключення до хмарного архіву…' : 'Увійдіть, щоб працювати з хмарним архівом.')
-      if (previousUser?.uid !== user?.uid) {
-        for (const group of Object.keys(sessionSuggestions)) delete sessionSuggestions[group]
-      }
-      if (previousUser && previousUser.uid !== user?.uid) {
-        previewFrame.hidden = true
-        newRecord()
-      } else {
-        renderRecords()
-      }
-    }, (records, ready, error) => {
+    cloud = await connectCloudArchive(firebaseConfig, (records, ready, error) => {
       cloudRecords = records
       cloudReady = ready
-      setStatus(status, error || (ready ? 'Хмарний архів підключено' : 'Очікування зв’язку з Firestore…'), Boolean(error))
+      status.dataset.state = error ? 'error' : ready ? 'ready' : 'loading'
+      status.textContent = error || (ready ? 'Firestore підключено' : 'Очікування зв’язку з Firestore')
       renderRecords()
     })
     updateArchiveControls()
   } catch {
-    setStatus(status, 'Firebase недоступний. Спробуйте оновити сторінку.', true)
-    return
+    status.dataset.state = 'error'
+    status.textContent = 'Firestore недоступний'
+    renderRecords()
   }
-  login.addEventListener('submit', async event => {
-    event.preventDefault()
-    const button = login.querySelector('button')
-    button.disabled = true
-    try {
-      await cloud.signIn(login.elements.email.value.trim(), login.elements.password.value)
-      login.reset()
-    } catch {
-      setStatus(status, 'Не вдалося увійти. Перевірте пошту та пароль.', true)
-    } finally {
-      button.disabled = false
-    }
-  })
-  logout.addEventListener('click', () => {
-    cloud.signOut().catch(() => setStatus(status, 'Не вдалося вийти. Спробуйте ще раз.', true))
-  })
 }
 
 exportButton.addEventListener('click', downloadDocument)
+printButton.addEventListener('click', printDocuments)
 get('templates-button').addEventListener('click', () => templatePicker.click())
 templatePicker.addEventListener('change', chooseTemplates)
 previewFrame.addEventListener('load', () => updateForm(0))
@@ -663,11 +566,10 @@ newRecord()
 loadSavedTemplates().then(saved => {
   if (templates || !saved?.act || !saved?.invoice) return
   templates = saved
-  exportButton.disabled = false
+  setOutputButtons()
   updateForm(0)
 }).catch(() => {})
 if (cloudEnabled) setupCloud()
 else {
-  get('cloud-status').hidden = false
-  setStatus(get('cloud-status'), 'Хмарний архів доступний у робочій версії сайту.')
+  document.getElementById('trip-cloud-status').textContent = 'Firestore вимкнено для тесту'
 }
