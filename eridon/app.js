@@ -34,7 +34,6 @@ const exportButton = get('export-word')
 const previewFrame = get('preview-frame')
 const previewStatus = get('preview-loading')
 const templatePicker = get('templates-input')
-const recordKey = 'trip-documents-eridon-v1'
 const suggestionKey = 'trip-documents-eridon-suggestions-v1'
 const suggestionLabels = {
   car: 'Попередні автомобілі',
@@ -439,32 +438,10 @@ function readRecords() {
   return cloudUser ? cloudRecords : []
 }
 
-function readLegacyTrips() {
-  try {
-    const records = JSON.parse(localStorage.getItem(recordKey) || '[]')
-    if (!Array.isArray(records)) return []
-    return records.map(record => record?.data).filter(trip =>
-      typeof trip?.number === 'string' && trip.number.trim() &&
-      Array.isArray(trip.points) && trip.points.every(point => typeof point === 'string')
-    )
-  } catch {
-    return []
-  }
-}
-
-function pendingLegacyTrips() {
-  const normalize = number => number.trim().toLocaleLowerCase('uk-UA')
-  const numbers = new Set(cloudRecords.map(record => normalize(record.data.number)))
-  return readLegacyTrips().filter(trip => !numbers.has(normalize(trip.number)))
-}
-
 function updateArchiveControls() {
   const ready = Boolean(cloud && cloudUser && cloudReady)
   get('save').disabled = !ready || archiveBusy
   get('new').disabled = archiveBusy
-  const transfer = get('transfer-records')
-  transfer.hidden = !ready || !pendingLegacyTrips().length
-  transfer.disabled = archiveBusy
   document.getElementById('trip-sign-out').disabled = archiveBusy
 }
 
@@ -497,44 +474,6 @@ async function deleteRecord(record) {
   } finally {
     archiveBusy = false
     updateArchiveControls()
-  }
-}
-
-async function transferLegacyTrips() {
-  if (archiveBusy) return
-  const unavailable = archiveError()
-  if (unavailable) {
-    setStatus(get('transfer-status'), unavailable, true)
-    return
-  }
-  const user = cloudUser
-  const trips = pendingLegacyTrips()
-  let transferred = 0
-  let skipped = 0
-  let failed = 0
-  archiveBusy = true
-  updateArchiveControls()
-  setStatus(get('transfer-status'), 'Перенесення рейсів у Firebase…')
-  try {
-    for (const trip of trips) {
-      if (cloudUser?.uid !== user.uid) break
-      try {
-        await cloud.save(user.uid, null, null, trip)
-        transferred++
-      } catch (error) {
-        if (error.cause === 'duplicate-trip') skipped++
-        else failed++
-      }
-    }
-    if (cloudUser?.uid === user.uid) {
-      let result = `Перенесено рейсів: ${transferred}.`
-      if (skipped) result += ` Пропущено наявних: ${skipped}.`
-      if (failed) result += ` Не вдалося перенести: ${failed}. Локальні записи збережено.`
-      setStatus(get('transfer-status'), result, Boolean(failed))
-    }
-  } finally {
-    archiveBusy = false
-    renderRecords()
   }
 }
 
@@ -644,10 +583,6 @@ get('add-point').addEventListener('click', () => {
 })
 get('new').addEventListener('click', () => newRecord(true))
 get('search').addEventListener('input', renderRecords)
-get('transfer-records').addEventListener('click', transferLegacyTrips)
-window.addEventListener('storage', event => {
-  if (event.key === recordKey) updateArchiveControls()
-})
 
 function cloudError(error, fallback) {
   return error?.code ? fallback : error?.message || fallback
@@ -670,7 +605,6 @@ async function setupCloud() {
       setStatus(status, user ? 'Підключення до хмарного архіву…' : 'Увійдіть, щоб працювати з хмарним архівом.')
       if (previousUser?.uid !== user?.uid) {
         for (const group of Object.keys(sessionSuggestions)) delete sessionSuggestions[group]
-        setStatus(get('transfer-status'))
       }
       if (previousUser && previousUser.uid !== user?.uid) {
         previewFrame.hidden = true

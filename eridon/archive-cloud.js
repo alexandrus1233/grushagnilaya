@@ -65,7 +65,7 @@ export async function connectCloudArchive(config, onUser, onArchive) {
         const targetSnapshot = await transaction.get(target)
         const previousSnapshot = id === nextId ? targetSnapshot : previous && await transaction.get(previous)
         if (targetSnapshot.exists() && id !== nextId) {
-          throw new Error('Рейс із цим номером уже є у хмарному архіві.', { cause: 'duplicate-trip' })
+          throw failure('Рейс із цим номером уже є у хмарному архіві.')
         }
         if (previous && (!previousSnapshot.exists() || previousSnapshot.data().revision !== revision)) {
           throw failure('Рейс уже змінився. Відкрийте його з архіву й повторіть редагування.')
