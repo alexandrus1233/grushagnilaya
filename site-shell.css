@@ -1,0 +1,79 @@
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  justify-content: space-between;
+  padding: 12px clamp(12px, 3vw, 34px);
+  border-bottom: 1px solid #34435e;
+  background: #16243f;
+  color: #f0f4ff;
+  font: 650 14px/1.4 "Inter", "Segoe UI", Arial, sans-serif;
+}
+.site-nav a { color: inherit; text-decoration: none; }
+.site-nav a:focus-visible, .site-nav button:focus-visible { outline: 2px solid #a9c0ff; outline-offset: 3px; }
+.site-nav-brand, .site-nav-links { display: flex; align-items: center; gap: 8px; }
+.site-nav-brand small { display: block; margin-top: 3px; color: #bdccea; font-size: 12px; font-weight: 500; }
+.site-nav-links { position: absolute; left: 50%; transform: translateX(-50%); }
+.site-nav-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #375bd7;
+  color: #fff;
+  font-size: 23px;
+}
+.site-nav-links a, .site-session {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 5px 11px;
+  color: #d9e4ff;
+  font: inherit;
+}
+.site-nav-links a:hover, .site-nav-links [aria-current="page"], .site-session:hover {
+  border-color: #4865a4;
+  background: #263c6a;
+  color: #fff;
+}
+.site-session { background: transparent; cursor: pointer; }
+.site-session[hidden] { display: none; }
+.eridon-nav ~ .trip-workspace { min-height: calc(100dvh - 61px); }
+.eridon-nav ~ .trip-workspace .trip-sidebar { top: 0; height: calc(100dvh - 61px); }
+.eridon-nav ~ .trip-workspace .trip-new { margin-top: 0; }
+.eridon-login {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  box-sizing: border-box;
+  max-width: 1360px;
+  margin: 0 auto 15px;
+  padding: 13px;
+  border: 1px solid #dfe5ef;
+  border-radius: 10px;
+  background: #fff;
+}
+.eridon-login label { flex: 1 1 135px; font-size: 12px; font-weight: 650; }
+.eridon-login input {
+  display: block;
+  width: 100%;
+  min-height: 35px;
+  margin-top: 4px;
+  padding: 5px 8px;
+  border: 1px solid #d9e0ec;
+  border-radius: 7px;
+}
+#trip-cloud-status[data-error="true"] { color: #a02539; }
+@media (max-width: 880px) {
+  .eridon-nav ~ .trip-workspace .trip-sidebar { height: auto; }
+  .eridon-nav ~ .trip-workspace .trip-new { justify-self: start; }
+}
+@media (max-width: 670px) {
+  .site-nav-links { position: static; transform: none; }
+  .site-nav { justify-content: flex-start; column-gap: 12px; }
+}
+@media print {
+  .site-nav { display: none !important; }
+}

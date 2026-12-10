@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Форма рейсу з розрахунком вартості та експортом акта й рахунку.">
+  <meta name="theme-color" content="#131e35">
+  <title>Танцюра · Документи рейсів</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="../site-shell.css">
+  <script src="./vendor/jszip.min.js" defer></script>
+  <script src="./vendor/docx-preview.min.js" defer></script>
+  <script src="./app.js" type="module"></script>
+</head>
+<body>
+  <header class="site-nav eridon-nav">
+    <a class="site-nav-brand" href="../">
+      <span class="site-nav-icon" aria-hidden="true">▤</span>
+      <span>Документи рейсів<small>Акти та рахунки</small></span>
+    </a>
+    <nav class="site-nav-links" aria-label="Розділи сайту">
+      <a href="../">Рейси</a>
+      <a href="./" aria-current="page">Танцюра</a>
+    </nav>
+    <button id="trip-sign-out" class="site-session" type="button" hidden>Вийти</button>
+  </header>
+  <div class="trip-workspace" data-trip-workspace>
+    <aside class="trip-sidebar" aria-label="Навігація й архів">
+      <button class="trip-new" type="button" id="trip-new">
+        <span data-icon="plus" aria-hidden="true"></span> Новий рейс
+      </button>
+      <details class="trip-archive" id="trip-archive" open>
+        <summary>
+          <span data-icon="archive" aria-hidden="true"></span>
+          Хмарний архів
+          <span class="trip-count" id="trip-count">0</span>
+        </summary>
+        <label class="trip-search">
+          <span data-icon="search" aria-hidden="true"></span>
+          <span class="trip-sr">Пошук в архіві</span>
+          <input id="trip-search" type="search" placeholder="Номер або маршрут" autocomplete="off">
+        </label>
+        <ul class="trip-records" id="trip-records"></ul>
+        <div class="trip-archive-empty" id="trip-archive-empty">
+          <span data-icon="folder" aria-hidden="true"></span>
+          <p>Увійдіть, щоб відкрити архів</p>
+        </div>
+      </details>
+      <div class="trip-side-footer">
+        <span data-icon="storage" aria-hidden="true"></span>
+        <span>Архів у Firebase</span>
+      </div>
+    </aside>
+    <main class="trip-main">
+      <header class="trip-top">
+        <div>
+          <h1 id="trip-title" tabindex="-1">Новий рейс</h1>
+          <p>Заповніть дані для акта й рахунку.</p>
+        </div>
+        <p id="trip-cloud-status" role="status" hidden></p>
+      </header>
+      <form class="eridon-login" id="trip-login" hidden>
+        <label>Електронна пошта <input name="email" type="email" autocomplete="username" required></label>
+        <label>Пароль <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="trip-button trip-button-primary" type="submit">Увійти</button>
+      </form>
+      <div class="trip-columns">
+        <form class="trip-form" id="trip-form" autocomplete="off">
+          <section class="trip-form-section" aria-labelledby="trip-details-title">
+            <h2 id="trip-details-title">
+              <span class="trip-section-icon" data-icon="clipboard" aria-hidden="true"></span>
+              Дані документів
+            </h2>
+            <div class="trip-fields">
+              <label class="trip-field">
+                <span>№ акта й рахунку</span>
+                <input id="trip-document-number" name="number" placeholder="Наприклад, 380" maxlength="32" required>
+              </label>
+              <label class="trip-field">
+                <span>Дата</span>
+                <input id="trip-date" type="date" name="date" required>
+              </label>
+              <div class="trip-field trip-span">
+                <label for="trip-car">Марка й номер авто</label>
+                <div class="trip-suggest-control">
+                  <input id="trip-car" name="car" placeholder="Наприклад, МАН СА 3654 КА" maxlength="85" required>
+                </div>
+              </div>
+              <label class="trip-field">
+                <span>Кілометраж</span>
+                <span class="trip-input-unit">
+                  <input name="km" inputmode="decimal" maxlength="12" placeholder="0" aria-describedby="trip-km-unit" required>
+                  <span id="trip-km-unit">км</span>
+                </span>
+              </label>
+              <div class="trip-field">
+                <label for="trip-price">Тариф без ПДВ</label>
+                <div class="trip-input-unit trip-suggest-control">
+                  <input id="trip-price" name="price" inputmode="decimal" maxlength="10" placeholder="0,00" aria-describedby="trip-price-unit" required>
+                  <span id="trip-price-unit">грн/км</span>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section class="trip-form-section" aria-labelledby="trip-route-title">
+            <h2 id="trip-route-title">
+              <span class="trip-section-icon" data-icon="route" aria-hidden="true"></span>
+              Маршрут
+            </h2>
+            <div class="trip-route-points" id="trip-route-points"></div>
+            <div class="trip-route-actions">
+              <button class="trip-button trip-button-link" id="trip-add-point" type="button">
+                <span data-icon="plus" aria-hidden="true"></span> Додати точку
+              </button>
+              <a class="trip-button trip-maps" id="trip-maps" role="link" aria-disabled="true" target="_blank" rel="noopener noreferrer" aria-describedby="trip-map-hint">
+                Google Maps <span data-icon="external" aria-hidden="true"></span>
+              </a>
+            </div>
+            <span class="trip-sr" id="trip-map-hint">Для відкриття карти заповніть щонайменше дві точки.</span>
+          </section>
+          <section class="trip-form-section" aria-labelledby="trip-cost-title">
+            <h2 id="trip-cost-title">
+              <span class="trip-section-icon" data-icon="calculator" aria-hidden="true"></span>
+              Вартість перевезення
+            </h2>
+            <div class="trip-totals">
+              <div><span>Сума без ПДВ</span><output id="trip-net">0,00 грн</output></div>
+              <div><span>ПДВ 20%</span><output id="trip-vat">0,00 грн</output></div>
+              <div class="trip-total"><span>Всього з ПДВ</span><output id="trip-total">0,00 грн</output></div>
+            </div>
+          </section>
+          <footer class="trip-form-footer">
+            <p class="trip-status" id="trip-save-status" role="status"></p>
+            <button class="trip-button trip-button-outline" id="trip-save" type="submit" disabled>
+              <span data-icon="save" aria-hidden="true"></span> Зберегти в архів
+            </button>
+          </footer>
+        </form>
+        <section class="trip-preview" aria-labelledby="trip-preview-title">
+          <header class="trip-preview-head">
+            <h2 id="trip-preview-title">
+              <span class="trip-section-icon" data-icon="file" aria-hidden="true"></span>
+              Передперегляд
+            </h2>
+            <div class="trip-tabs" role="tablist" aria-label="Документ">
+              <button type="button" role="tab" id="trip-act-tab" data-document="act" aria-controls="trip-paper" aria-selected="true">Акт</button>
+              <button type="button" role="tab" id="trip-invoice-tab" data-document="invoice" aria-controls="trip-paper" aria-selected="false" tabindex="-1">Рахунок</button>
+            </div>
+          </header>
+          <div class="trip-viewport" id="trip-paper" role="tabpanel" aria-labelledby="trip-act-tab" tabindex="0">
+            <iframe class="trip-paper" id="trip-preview-frame" src="./preview.html" title="Передперегляд акта" sandbox="allow-same-origin" hidden></iframe>
+            <div class="trip-preview-loading" id="trip-preview-loading" role="status">
+              Виберіть ZIP із шаблонами акта й рахунку.
+            </div>
+          </div>
+          <footer class="trip-preview-foot">
+            <div class="trip-file">
+              <span class="trip-file-icon" data-icon="file" aria-hidden="true"></span>
+              <div><strong id="trip-file-name">Акт</strong><small id="trip-page-label">A4</small></div>
+            </div>
+            <div class="trip-exports">
+              <input id="trip-templates-input" type="file" accept=".zip,application/zip" hidden>
+              <button class="trip-button trip-button-outline" id="trip-templates-button" type="button">
+                <span data-icon="folder" aria-hidden="true"></span> Шаблони Word
+              </button>
+              <button class="trip-button trip-button-primary" id="trip-export-word" type="button" aria-label="Завантажити акт у Word" disabled>
+                <span data-icon="download" aria-hidden="true"></span> Word
+              </button>
+            </div>
+            <p class="trip-status trip-export-status" id="trip-export-status" role="status"></p>
+          </footer>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
