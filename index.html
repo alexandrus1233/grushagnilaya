@@ -943,7 +943,11 @@
             control.appendChild(input);
             row.appendChild(control);
             row.appendChild(btn);
-            window.installTripSuggestions(input, { label: 'Попередні точки маршруту', getValues: routeSuggestions });
+            window.installTripSuggestions(input, {
+                label: 'Попередні точки маршруту',
+                getValues: routeSuggestions,
+                normalize: window.normalizeTripAddress,
+            });
             container.appendChild(row);
             labelRoutePoints();
             if (moveFocus) input.focus();
