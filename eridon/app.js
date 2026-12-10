@@ -585,7 +585,7 @@ async function setupCloud() {
       cloudRecords = []
       login.hidden = Boolean(user)
       logout.hidden = !user
-      get('archive-location').textContent = user ? 'Хмарний архів «Ерідон»' : 'Архів у цьому браузері'
+      get('archive-location').textContent = user ? 'Хмарний архів «Танцюра»' : 'Архів у цьому браузері'
       setStatus(status, user ? 'Підключення до хмарного архіву…' : 'Увійдіть, щоб працювати з хмарним архівом і документами.')
       if (changed) {
         for (const group of Object.keys(sessionSuggestions)) delete sessionSuggestions[group]
