@@ -1,11 +1,6 @@
-// Add inside match /databases/{database}/documents in the existing rules.
-// Replace the placeholder with the Firebase Authentication UID.
-match /eridonTrips/{uid}/records/{recordId} {
-  function isEridonOwner() {
-    return request.auth != null && request.auth.uid == uid
-      && request.auth.uid in ['REPLACE_WITH_FIREBASE_AUTH_UID'];
-  }
-
+// Add inside match /databases/{database}/documents alongside the existing trips rules.
+// This collection is shared without sign-in, like the existing trip editor.
+match /tantsiuraTrips/{recordId} {
   function isTripRecord() {
     let entry = request.resource.data;
     let trip = entry.trip;
@@ -21,8 +16,8 @@ match /eridonTrips/{uid}/records/{recordId} {
       && trip.price is string && trip.price.size() <= 10;
   }
 
-  allow read, delete: if isEridonOwner();
-  allow create: if isEridonOwner() && isTripRecord();
-  allow update: if isEridonOwner() && isTripRecord()
+  allow read, delete: if true;
+  allow create: if isTripRecord();
+  allow update: if isTripRecord()
     && request.resource.data.revision == resource.data.revision + 1;
 }

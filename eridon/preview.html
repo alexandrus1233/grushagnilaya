@@ -10,6 +10,18 @@
     body .tantsiura-docx-wrapper > section.tantsiura-docx { margin: 0 0 12px; box-shadow: none; }
     body .tantsiura-docx-wrapper > section.tantsiura-docx:last-child { margin: 0; }
     .act-approval-preview tr:first-child > td:first-child > p:first-child > span:last-child:has(> br)::after { content: "\00a0"; }
+    @page trip-act { size: A4; margin: 0; }
+    @page trip-invoice { size: letter; margin: 0; }
+    @media print {
+      body.trip-print-mode { color: #151515; page: trip-act; }
+      body.trip-print-mode .trip-print-act-wrapper,
+      body.trip-print-mode .trip-print-invoice-wrapper { display: block; background: white; padding: 0; }
+      body.trip-print-mode section.trip-print-act,
+      body.trip-print-mode section.trip-print-invoice { margin: 0; box-shadow: none; }
+      body.trip-print-mode section.trip-print-act { page: trip-act; }
+      body.trip-print-mode section.trip-print-invoice { page: trip-invoice; }
+      body.trip-print-mode .trip-print-document + .trip-print-document { break-before: page; }
+    }
   </style>
 </head>
 <body></body>

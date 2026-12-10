@@ -9,6 +9,8 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="../site-shell.css">
+  <link rel="stylesheet" href="../trip-suggestions.css">
+  <script src="../trip-suggestions.js" defer></script>
   <script src="./vendor/jszip.min.js" defer></script>
   <script src="./vendor/docx-preview.min.js" defer></script>
   <script src="./app.js" type="module"></script>
@@ -16,14 +18,14 @@
 <body>
   <header class="site-nav eridon-nav">
     <a class="site-nav-brand" href="../">
-      <span class="site-nav-icon" aria-hidden="true">▤</span>
+      <img class="site-nav-icon" src="./favicon.svg" alt="">
       <span>Документи рейсів<small>Акти та рахунки</small></span>
     </a>
     <nav class="site-nav-links" aria-label="Розділи сайту">
       <a href="../">Рейси</a>
       <a href="./" aria-current="page">Танцюра</a>
     </nav>
-    <button id="trip-sign-out" class="site-session" type="button" hidden>Вийти</button>
+    <div class="connection-status" id="trip-cloud-status" role="status" data-state="loading">Підключення до Firestore</div>
   </header>
   <div class="trip-workspace" data-trip-workspace>
     <aside class="trip-sidebar" aria-label="Навігація й архів">
@@ -44,7 +46,7 @@
         <ul class="trip-records" id="trip-records"></ul>
         <div class="trip-archive-empty" id="trip-archive-empty">
           <span data-icon="folder" aria-hidden="true"></span>
-          <p>Увійдіть, щоб відкрити архів</p>
+          <p>Підключення до хмарного архіву…</p>
         </div>
       </details>
       <div class="trip-side-footer">
@@ -58,13 +60,7 @@
           <h1 id="trip-title" tabindex="-1">Новий рейс</h1>
           <p>Заповніть дані для акта й рахунку.</p>
         </div>
-        <p id="trip-cloud-status" role="status" hidden></p>
       </header>
-      <form class="eridon-login" id="trip-login" hidden>
-        <label>Електронна пошта <input name="email" type="email" autocomplete="username" required></label>
-        <label>Пароль <input name="password" type="password" autocomplete="current-password" required></label>
-        <button class="trip-button trip-button-primary" type="submit">Увійти</button>
-      </form>
       <div class="trip-columns">
         <form class="trip-form" id="trip-form" autocomplete="off">
           <section class="trip-form-section" aria-labelledby="trip-details-title">
@@ -164,6 +160,9 @@
               <button class="trip-button trip-button-outline" id="trip-templates-button" type="button">
                 <span data-icon="folder" aria-hidden="true"></span> Шаблони Word
               </button>
+              <button class="trip-button trip-button-outline" id="trip-print" type="button" disabled>
+                <span data-icon="print" aria-hidden="true"></span> Друк / PDF
+              </button>
               <button class="trip-button trip-button-primary" id="trip-export-word" type="button" aria-label="Завантажити акт у Word" disabled>
                 <span data-icon="download" aria-hidden="true"></span> Word
               </button>
@@ -174,5 +173,6 @@
       </div>
     </main>
   </div>
+  <iframe class="trip-print-frame" id="trip-print-frame" src="./preview.html" title="Друк акта й рахунку" sandbox="allow-same-origin allow-modals" tabindex="-1" aria-hidden="true"></iframe>
 </body>
 </html>

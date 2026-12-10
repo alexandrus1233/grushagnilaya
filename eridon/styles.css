@@ -265,61 +265,8 @@ body { margin: 0; }
   font-weight: 500;
   pointer-events: none;
 }
-.trip-suggest-control {
-  position: relative;
-  min-width: 0;
-}
-.trip-suggest-control input { padding-right: 39px; }
 .trip-suggest-control.trip-input-unit input { padding-right: 86px; }
 .trip-suggest-control.trip-input-unit > span { right: 37px; }
-.trip-suggest-toggle {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  top: 4px;
-  right: 4px;
-  width: 31px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  color: #546780;
-  background: transparent;
-}
-.trip-suggest-toggle:is(:hover, [aria-expanded="true"]) {
-  color: var(--blue);
-  background: #edf2ff;
-}
-.trip-suggest-toggle svg { width: 17px; height: 17px; }
-.trip-suggest-menu {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 5px);
-  inset-inline: 0;
-  overflow: auto;
-  max-height: 230px;
-  padding: 4px;
-  border: 1px solid #d7e0f0;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 6px 17px #1c315b24;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 400;
-}
-.trip-suggest-menu ul { margin: 0; padding: 0; list-style: none; }
-.trip-suggest-menu li {
-  min-height: 38px;
-  padding: 9px 8px;
-  border-radius: 5px;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-.trip-suggest-menu li:is(:hover, [aria-selected="true"]) {
-  color: #2448b8;
-  background: #eef3ff;
-}
-.trip-suggest-menu .trip-suggest-empty { padding: 7px 8px; color: var(--muted); font-size: 12px; }
 .trip-route-points { margin-top: 12px; display: grid; gap: 7px; }
 .trip-route-row {
   display: grid;
@@ -492,8 +439,17 @@ body { margin: 0; }
 .trip-file strong, .trip-file small { display: block; }
 .trip-file strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .trip-file small { font-size: 11px; color: var(--muted); }
-.trip-exports { display: flex; gap: 6px; }
+.trip-exports { display: flex; flex-wrap: wrap; gap: 6px; }
 .trip-export-status { width: 100%; }
+.trip-print-frame {
+  position: fixed;
+  top: 0;
+  left: -1200px;
+  width: 816px;
+  height: 1056px;
+  border: 0;
+  pointer-events: none;
+}
 @media (max-width: 1120px) {
   .trip-workspace { grid-template-columns: 196px minmax(0, 1fr); }
   .trip-sidebar { padding-inline: 12px; }
