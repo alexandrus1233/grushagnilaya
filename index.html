@@ -66,177 +66,20 @@
 
         .page-break { page-break-before: always; }
 
-        :root {
-            color-scheme: dark;
-            --bg: #101218;
-            --panel: #191c25;
-            --field: #12151d;
-            --line: #313646;
-            --text: #f3f4f8;
-            --muted: #aeb5c8;
-            --accent: #c7b9ff;
-            --primary: #c3b3ff;
-            --danger: #ffa7af;
-            --success: #8ae3b3;
-            font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-        }
-        * { box-sizing: border-box; }
-        body { margin: 0; background: var(--bg); color: var(--text); }
-        button, input, select { font: inherit; }
-        :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-        a { color: inherit; }
-        button {
-            min-height: 40px;
-            border: 1px solid var(--line);
-            border-radius: 9px;
-            padding: 8px 13px;
-            background: #232735;
-            color: var(--text);
-            cursor: pointer;
-            font-size: .875rem;
-            font-weight: 650;
-        }
-        button:hover:not(:disabled) { background: #2e3446; border-color: #626981; }
-        button:disabled { opacity: .55; cursor: wait; }
-        input, select {
-            display: block;
-            width: 100%;
-            min-width: 0;
-            min-height: 42px;
-            border: 1px solid #394052;
-            border-radius: 8px;
-            padding: 9px 11px;
-            background: var(--field);
-            color: var(--text);
-            font-size: .9375rem;
-        }
-        input::placeholder { color: #979fb4; }
-        input:focus, select:focus { border-color: var(--accent); }
-        label { display: block; margin-bottom: 6px; font-size: .8125rem; font-weight: 650; }
-        .visually-hidden {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
-        }
-        .topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 14px clamp(14px, 3vw, 36px);
-            background: #161922;
-            border-bottom: 1px solid var(--line);
-        }
-        .brand { display: flex; gap: 12px; align-items: center; text-decoration: none; font-weight: 750; }
-        .brand small { display: block; margin-top: 3px; color: var(--muted); font-size: .75rem; font-weight: 500; }
-        .brand-icon {
-            display: grid;
-            place-items: center;
-            width: 40px;
-            height: 40px;
-            flex: none;
-            border-radius: 12px;
-            background: #30264a;
-            color: var(--accent);
-            font-size: 25px;
-        }
-        .connection-status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .75rem; }
-        .connection-status::before { content: ""; flex: 0 0 7px; height: 7px; border-radius: 50%; background: #f5cd85; }
-        .connection-status[data-state="ready"]::before { background: var(--success); }
-        .connection-status[data-state="error"]::before { background: var(--danger); }
-        .interface-wrapper {
-            display: grid;
-            grid-template-columns: minmax(190px, 236px) minmax(0, 1fr);
-            align-items: start;
-            gap: 16px;
-            max-width: 1720px;
-            margin: auto;
-            padding: 20px clamp(12px, 2vw, 30px) 40px;
-        }
-        .main-content { display: grid; grid-template-columns: minmax(330px, 410px) minmax(0, 1fr); gap: 16px; align-items: start; }
-        .panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
-        .panel-heading { padding: 18px; border-bottom: 1px solid var(--line); }
-        h1, h2, p { margin: 0; }
-        h1 { font-size: 1.5rem; letter-spacing: -.03em; }
-        h2 { font-size: 1rem; }
-        .editor-heading p { margin-top: 5px; color: var(--muted); font-size: .875rem; }
-        .sidebar { position: sticky; top: 16px; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
-        .sidebar input { margin-top: 10px; }
-        .btn-new { margin-top: 14px; width: 100%; color: var(--accent); }
-        .saved-list { overflow-y: auto; display: grid; gap: 8px; padding: 12px; }
-        .empty-archive { padding: 12px 4px; font-size: .8125rem; color: var(--muted); }
-        .saved-item { display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
-        .saved-item.active { border-color: var(--accent); }
-        .saved-item .item-info { flex: 1; display: grid; gap: 4px; min-width: 0; border: 0; background: transparent; text-align: left; font-size: .75rem; }
-        .item-trip { color: var(--accent); }
-        .item-meta, .item-route, .label-note { color: var(--muted); font-weight: 500; }
-        .item-route { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .btn-delete-item, .btn-remove { min-width: 40px; color: var(--danger); padding: 0; flex: none; font-size: 1.125rem; }
-        .btn-delete-item { margin-right: 4px; border: 0; background: transparent; }
-        .editor-fields { padding: 17px 18px 0; }
-        fieldset { min-width: 0; border: 0; margin: 0 0 18px; padding: 0 0 17px; border-bottom: 1px solid var(--line); }
-        fieldset:last-child { border: 0; margin-bottom: 0; padding-bottom: 0; }
-        legend { padding: 0; margin-bottom: 12px; font-size: .9375rem; font-weight: 750; }
-        .input-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-        .full-width { grid-column: 1 / -1; }
-        .label-note { margin-left: 6px; font-size: .75rem; }
-        .route-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-        .route-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-        .sum-row { margin-top: 14px; padding: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border: 1px solid #48405e; border-radius: 9px; background: #272138; font-size: .8125rem; }
-        .sum-row output { color: var(--accent); font-size: 1.125rem; font-weight: 750; font-variant-numeric: tabular-nums; }
-        .editor-footer { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 18px 18px; }
-        .btn-save { flex: 1 0 145px; color: #1c1335; background: var(--primary); border-color: transparent; }
-        .btn-save:hover:not(:disabled) { background: #dfd5ff; border-color: transparent; }
-        .save-status { flex: 1 0 100%; color: var(--muted); font-size: .8125rem; }
-        .save-status:empty { display: none; }
-        .save-status[data-state="ready"] { color: var(--success); }
-        .save-status[data-state="error"] { color: var(--danger); }
-        .preview { overflow: hidden; }
-        .preview-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-        .preview-tabs { display: flex; gap: 3px; background: var(--field); border-radius: 10px; padding: 3px; }
-        .preview-tabs button { min-height: 34px; padding: 4px 10px; border-color: transparent; background: transparent; color: var(--muted); }
-        .preview-tabs button[aria-pressed="true"] { background: #362d4e; color: #e4dcff; }
-        .preview-paper { padding: 14px; background: #232735; overflow: auto; }
-        .document { color: #151515; color-scheme: light; }
-        @media screen {
-            .document { zoom: var(--paper-scale, .5); margin: 0 auto; }
-            .document[hidden] { display: none; }
-        }
-        @media screen and (max-width: 1040px) {
-            .main-content { grid-template-columns: minmax(0, 1fr); }
-        }
-        @media screen and (max-width: 680px) {
-            .interface-wrapper { grid-template-columns: minmax(0, 1fr); }
-            .sidebar { position: static; max-height: none; }
-            .sidebar .panel-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-            .sidebar .btn-new, .sidebar input { margin-top: 0; }
-            .sidebar input { grid-column: 1 / -1; }
-            .saved-list { max-height: 170px; }
-            input, select { font-size: 1rem; }
-        }
-        @media print {
-            @page { size: A4; margin: 10mm; }
-            :root { color-scheme: light; }
-            body, .preview-paper { background: #fff; padding: 0; overflow: visible; }
-            .topbar, .sidebar, .controls, .preview-heading { display: none !important; }
-            .interface-wrapper, .main-content, .preview { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: visible; }
-            .document, .document[hidden] { display: block; zoom: 1; box-shadow: none; margin: 0; padding: 0; width: 100%; min-height: auto; }
-        }
     </style>
+    <link rel="stylesheet" href="./eridon/styles.css">
     <link rel="stylesheet" href="./site-shell.css">
     <link rel="stylesheet" href="./legacy-theme.css">
     <link rel="stylesheet" href="./trip-suggestions.css">
     <link rel="icon" href="./eridon/favicon.svg" type="image/svg+xml">
+    <script src="./trip-icons.js"></script>
     <script src="./trip-suggestions.js"></script>
     <script src="./trip-distance.js"></script>
 </head>
 <body>
-    <header class="topbar site-nav">
-        <a class="brand" href="#trip-editor">
-            <img class="brand-icon" src="./eridon/favicon.svg" alt="">
+    <header class="site-nav trip-nav">
+        <a class="site-nav-brand" href="#trip-editor">
+            <img class="site-nav-icon" src="./eridon/favicon.svg" alt="">
             <span>Документи рейсів<small>Акти та рахунки</small></span>
         </a>
         <nav class="site-nav-links" aria-label="Розділи сайту">
@@ -245,97 +88,119 @@
         </nav>
         <div class="connection-status" id="fb_status" role="status" data-state="loading">Підключення до Firestore</div>
     </header>
-    <div class="interface-wrapper">
-        <aside class="sidebar panel" aria-labelledby="archive-title">
-            <div class="panel-heading">
-                <h2 id="archive-title">Архів рейсів</h2>
-                <button type="button" class="btn-new" onclick="createNewRecord(true)">＋ Новий рейс</button>
-                <label class="visually-hidden" for="archive-search">Пошук в архіві</label>
-                <input id="archive-search" type="search" placeholder="Номер або маршрут" oninput="renderSavedList()">
+    <div class="trip-workspace trips-workspace">
+        <aside class="trip-sidebar" aria-label="Навігація й архів">
+            <button type="button" class="trip-new btn-new" onclick="createNewRecord(true)">
+                <span data-icon="plus" aria-hidden="true"></span> Новий рейс
+            </button>
+            <details class="trip-archive" id="trip-archive" open>
+                <summary>
+                    <span data-icon="archive" aria-hidden="true"></span> Хмарний архів
+                    <span class="trip-count" id="archive-count">0</span>
+                </summary>
+                <label class="trip-search">
+                    <span data-icon="search" aria-hidden="true"></span>
+                    <span class="trip-sr">Пошук в архіві</span>
+                    <input id="archive-search" type="search" placeholder="Номер або маршрут" oninput="renderSavedList()" autocomplete="off">
+                </label>
+                <ul class="trip-records" id="saved_list_container"></ul>
+                <div class="trip-archive-empty" id="archive-empty">
+                    <span data-icon="folder" aria-hidden="true"></span>
+                    <p></p>
+                </div>
+            </details>
+            <div class="trip-side-footer">
+                <span data-icon="storage" aria-hidden="true"></span> Архів у Firebase
             </div>
-            <div class="saved-list" id="saved_list_container"></div>
         </aside>
 
-        <main class="main-content">
-            <section class="controls panel" id="trip-editor" aria-labelledby="editor-title">
-                <div class="panel-heading editor-heading">
+        <main class="trip-main">
+            <header class="trip-top" id="trip-editor">
+                <div>
                     <h1 id="editor-title">Новий рейс</h1>
                     <p>Заповніть дані для акта й рахунку.</p>
                 </div>
-                <div class="editor-fields">
-                    <fieldset>
-                        <legend>Дані документів</legend>
-                        <div class="input-group">
-                            <div class="full-width">
-                                <label for="carrier_select">Перевізник</label>
-                                <select id="carrier_select" onchange="changeCarrier()">
-                                    <option value="gurzhii">Гуржій Віталій Васильович</option>
-                                    <option value="fedorov">Федоров Станіслав Анатолійович</option>
-                                    <option value="muzhanovskyi">Мужановський Валентин Леонгінович</option>
-                                </select>
+            </header>
+            <div class="trip-columns">
+                <section class="trip-form" aria-labelledby="editor-title">
+                    <div class="editor-fields">
+                        <fieldset class="trip-form-section" aria-labelledby="trip-details-title">
+                            <h2 id="trip-details-title"><span class="trip-section-icon" data-icon="clipboard" aria-hidden="true"></span> Дані документів</h2>
+                            <div class="trip-fields">
+                                <div class="trip-field trip-span">
+                                    <label for="carrier_select">Перевізник</label>
+                                    <select id="carrier_select" onchange="changeCarrier()">
+                                        <option value="gurzhii">Гуржій Віталій Васильович</option>
+                                        <option value="fedorov">Федоров Станіслав Анатолійович</option>
+                                        <option value="muzhanovskyi">Мужановський Валентин Леонгінович</option>
+                                    </select>
+                                </div>
+                                <div class="trip-field">
+                                    <label for="doc_num">№ акта й рахунку</label>
+                                    <input type="text" id="doc_num" oninput="updateDoc()" required>
+                                </div>
+                                <div class="trip-field">
+                                    <label for="doc_date">Дата</label>
+                                    <input type="date" id="doc_date" oninput="updateDoc()">
+                                </div>
+                                <div class="trip-field trip-span">
+                                    <label for="trip_num">№ рейсу <small>лише для архіву</small></label>
+                                    <input type="text" id="trip_num" placeholder="Наприклад, TE-441362">
+                                </div>
+                                <div class="trip-field trip-span">
+                                    <label for="car_input">Марка й номер авто</label>
+                                    <div class="trip-suggest-control"><input type="text" id="car_input" oninput="updateDoc()"></div>
+                                </div>
                             </div>
-                            <div>
-                                <label for="doc_num">№ акта й рахунку</label>
-                                <input type="text" id="doc_num" oninput="updateDoc()" required>
+                        </fieldset>
+                        <fieldset class="trip-form-section" aria-labelledby="trip-route-title">
+                            <h2 id="trip-route-title"><span class="trip-section-icon" data-icon="route" aria-hidden="true"></span> Маршрут</h2>
+                            <div id="route_inputs" class="trip-route-points"></div>
+                            <div class="trip-route-actions">
+                                <button class="trip-button trip-button-link" type="button" onclick="addRoutePoint('', true)">
+                                    <span data-icon="plus" aria-hidden="true"></span> Додати точку
+                                </button>
                             </div>
-                            <div>
-                                <label for="doc_date">Дата</label>
-                                <input type="date" id="doc_date" oninput="updateDoc()">
+                            <div class="route-distance">
+                                <p id="route_distance_status" role="status"></p>
+                                <button class="trip-button trip-button-outline" id="route_distance_action" type="button" hidden></button>
+                                <a class="route-distance-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
                             </div>
-                            <div class="full-width">
-                                <label for="trip_num">№ рейсу <span class="label-note">лише для архіву</span></label>
-                                <input type="text" id="trip_num" placeholder="Наприклад, TE-441362">
+                        </fieldset>
+                        <fieldset class="trip-form-section" aria-labelledby="trip-cost-title">
+                            <h2 id="trip-cost-title"><span class="trip-section-icon" data-icon="calculator" aria-hidden="true"></span> Вартість перевезення</h2>
+                            <div class="trip-fields">
+                                <div class="trip-field">
+                                    <label for="km">Відстань, км</label>
+                                    <input type="number" id="km" step="any" inputmode="decimal" oninput="updateDoc()">
+                                </div>
+                                <div class="trip-field">
+                                    <label for="price">Тариф, грн/км</label>
+                                    <div class="trip-suggest-control"><input type="text" id="price" inputmode="decimal" oninput="updateDoc()"></div>
+                                </div>
                             </div>
-                            <div class="full-width">
-                                <label for="car_input">Марка й номер авто</label>
-                                <div class="trip-suggest-control"><input type="text" id="car_input" oninput="updateDoc()"></div>
+                            <div class="trip-totals">
+                                <div class="trip-total"><span>Разом без ПДВ</span><output id="total-display" for="km price">0,00 грн</output></div>
                             </div>
-                        </div>
-                    </fieldset>
-                    <fieldset>
-                        <legend>Маршрут</legend>
-                        <div id="route_inputs"></div>
-                        <div class="route-actions">
-                            <button type="button" onclick="addRoutePoint('', true)">＋ Додати точку</button>
-                        </div>
-                        <div class="route-distance">
-                            <p id="route_distance_status" role="status"></p>
-                            <button id="route_distance_action" type="button" hidden></button>
-                            <a class="route-distance-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
-                        </div>
-                    </fieldset>
-                    <fieldset>
-                        <legend>Вартість перевезення</legend>
-                        <div class="input-group">
-                            <div>
-                                <label for="km">Відстань, км</label>
-                                <input type="number" id="km" step="any" inputmode="decimal" oninput="updateDoc()">
-                            </div>
-                            <div>
-                                <label for="price">Тариф, грн/км</label>
-                                <div class="trip-suggest-control"><input type="text" id="price" inputmode="decimal" oninput="updateDoc()"></div>
-                            </div>
-                        </div>
-                        <div class="sum-row"><span>Разом без ПДВ</span><output id="total-display" for="km price">0,00 грн</output></div>
-                    </fieldset>
-                </div>
-                <div class="editor-footer">
-                    <button type="button" class="btn-save" onclick="saveCurrentRecord()">Зберегти в архів</button>
-                    <button type="button" onclick="window.print()">Друк / PDF</button>
-                    <p id="save_status" class="save-status" role="status"></p>
-                </div>
-            </section>
-
-            <section class="preview panel" aria-labelledby="preview-title">
-                <div class="panel-heading preview-heading">
-                    <h2 id="preview-title">Передперегляд</h2>
-                    <div class="preview-tabs" role="group" aria-label="Сторінки документів">
-                        <button type="button" aria-controls="act-one" aria-pressed="true">Акт 1</button>
-                        <button type="button" aria-controls="act-two" aria-pressed="false">Акт 2</button>
-                        <button type="button" aria-controls="invoice" aria-pressed="false">Рахунок</button>
+                        </fieldset>
                     </div>
-                </div>
-                <div class="preview-paper" id="preview-paper">
+                    <footer class="trip-form-footer">
+                        <p id="save_status" class="trip-status" role="status"></p>
+                        <button type="button" class="btn-save trip-button trip-button-outline" onclick="saveCurrentRecord()">
+                            <span data-icon="save" aria-hidden="true"></span> Зберегти в архів
+                        </button>
+                    </footer>
+                </section>
+
+                <section class="trip-preview" aria-labelledby="preview-title">
+                    <header class="trip-preview-head">
+                        <h2 id="preview-title"><span class="trip-section-icon" data-icon="file" aria-hidden="true"></span> Передперегляд</h2>
+                        <div class="trip-tabs" role="tablist" aria-label="Документ">
+                            <button id="act-tab" type="button" role="tab" aria-controls="preview-paper" aria-selected="true" data-document="act-one">Акт</button>
+                            <button id="invoice-tab" type="button" role="tab" aria-controls="preview-paper" aria-selected="false" data-document="invoice" tabindex="-1">Рахунок</button>
+                        </div>
+                    </header>
+                    <div class="trip-viewport" id="preview-paper" role="tabpanel" aria-labelledby="act-tab" tabindex="0">
             <!-- СТОРІНКА 1: АКТ (Копія 1) -->
             <div class="document" id="act-one">
                 <div class="doc-header">
@@ -506,8 +371,20 @@
                 <div style="margin-bottom: 40px;">Загальна вартість робіт (послуг) склала <span class="val-sum-words"></span> без ПДВ</div>
                 <div class="invoice-signature"><span style="display:inline-block; border-bottom: 1px solid black; width: 250px; margin-right: 10px;"></span> <span class="val-carrier-shortname"></span></div>
             </div>
-                </div>
-            </section>
+                    </div>
+                    <footer class="trip-preview-foot">
+                        <div class="trip-file">
+                            <span class="trip-file-icon" data-icon="file" aria-hidden="true"></span>
+                            <div><strong id="preview-file-name">Акт</strong><small>A4</small></div>
+                        </div>
+                        <div class="trip-exports">
+                            <button type="button" class="trip-button trip-button-outline" onclick="window.print()">
+                                <span data-icon="print" aria-hidden="true"></span> Друк / PDF
+                            </button>
+                        </div>
+                    </footer>
+                </section>
+            </div>
         </main>
     </div>
 
@@ -680,26 +557,27 @@
             });
             carrierTrips.sort((a, b) => extractNumber(b.docNum) - extractNumber(a.docNum));
 
+            document.getElementById('archive-count').textContent = carrierTrips.length;
+            const archiveEmpty = document.getElementById('archive-empty');
+            archiveEmpty.hidden = carrierTrips.length > 0;
+
             if (carrierTrips.length === 0) {
-                const empty = document.createElement('p');
-                empty.className = 'empty-archive';
+                const empty = archiveEmpty.querySelector('p');
                 if (archiveState === "ready") {
                     empty.textContent = query ? "За вашим запитом нічого не знайдено." : "Для цього перевізника ще немає рейсів.";
                 } else {
                     empty.textContent = archiveState === "error" ? "Не вдалося завантажити рейси." : "Очікуємо на дані з Firestore.";
                 }
-                container.append(empty);
                 return;
             }
 
             for (const record of carrierTrips) {
-                const item = document.createElement('div');
+                const item = document.createElement('li');
                 const active = currentRecordFbId === record.fbId;
-                item.className = active ? 'saved-item active' : 'saved-item';
 
                 const open = document.createElement('button');
                 open.type = 'button';
-                open.className = 'item-info';
+                open.className = 'trip-record-open item-info';
                 if (active) open.setAttribute('aria-current', 'true');
                 open.onclick = () => {
                     loadRecord(record.fbId);
@@ -716,7 +594,7 @@
                 ];
                 for (const [className, value] of details) {
                     if (!value) continue;
-                    const line = document.createElement('span');
+                    const line = document.createElement(className === 'item-title' ? 'strong' : 'span');
                     line.className = className;
                     line.textContent = value;
                     if (className === 'item-route') line.title = value;
@@ -725,8 +603,8 @@
 
                 const remove = document.createElement('button');
                 remove.type = 'button';
-                remove.className = 'btn-delete-item';
-                remove.textContent = '×';
+                remove.className = 'trip-record-delete';
+                remove.innerHTML = `<span data-icon="x" aria-hidden="true">${window.tripIcon('x')}</span>`;
                 remove.setAttribute('aria-label', 'Видалити рейс № ' + (record.docNum || 'без номера'));
                 remove.disabled = archiveState !== "ready";
                 remove.onclick = () => deleteRecord(record.fbId);
@@ -909,7 +787,7 @@
         function addRoutePoint(value = "", moveFocus = false) {
             const container = document.getElementById('route_inputs');
             const row = document.createElement('div');
-            row.className = 'route-row';
+            row.className = 'trip-route-row';
             
             const input = document.createElement('input');
             input.type = 'text';
@@ -920,16 +798,18 @@
             
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'btn-remove';
+            btn.className = 'trip-remove';
             btn.title = 'Видалити точку';
-            btn.textContent = '×';
+            btn.innerHTML = `<span data-icon="x" aria-hidden="true">${window.tripIcon('x')}</span>`;
             btn.onclick = function() { removeRoutePoint(btn); };
             
             const control = document.createElement('div');
             control.className = 'trip-suggest-control';
             control.appendChild(input);
-            row.appendChild(control);
-            row.appendChild(btn);
+            const dot = document.createElement('span');
+            dot.className = 'trip-route-dot';
+            dot.setAttribute('aria-hidden', 'true');
+            row.append(dot, control, btn);
             window.installTripSuggestions(input, {
                 label: 'Попередні точки маршруту',
                 getValues: routeSuggestions,
@@ -941,9 +821,9 @@
         }
 
         function labelRoutePoints() {
-            document.querySelectorAll('.route-row').forEach((row, index) => {
+            document.querySelectorAll('.trip-route-row').forEach((row, index) => {
                 row.querySelector('input').setAttribute('aria-label', 'Точка маршруту ' + (index + 1));
-                row.querySelector('.btn-remove').setAttribute('aria-label', 'Видалити точку ' + (index + 1));
+                row.querySelector('.trip-remove').setAttribute('aria-label', 'Видалити точку ' + (index + 1));
             });
         }
 
@@ -1064,6 +944,7 @@
             const sumStr = (kmText || priceText) ? sum.toFixed(2).replace('.', ',') : "";
             document.getElementById('total-display').value = (sumStr || '0,00') + '\u00a0грн';
 
+            updatePreviewLabel();
             setElementsText('val-doc-num', docNum);
             setElementsText('val-doc-date', docDate);
             setElementsText('val-car', carText); 
@@ -1084,18 +965,39 @@
             setElementsHTML('val-carrier-req-inv', cData.reqInv);
         }
 
-        const previewButtons = document.querySelectorAll('.preview-tabs button');
-        previewButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                previewButtons.forEach(tab => {
-                    const active = tab === button;
-                    tab.setAttribute('aria-pressed', String(active));
-                    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
-                });
+        const paper = document.getElementById('preview-paper');
+        const previewTabs = [...document.querySelectorAll('.trip-tabs [role="tab"]')];
+
+        function updatePreviewLabel() {
+            const tab = previewTabs.find(button => button.getAttribute('aria-selected') === 'true');
+            const number = document.getElementById('doc_num').value.trim();
+            document.getElementById('preview-file-name').textContent = tab.textContent + (number ? ' № ' + number : '');
+        }
+
+        function selectPreview(tab) {
+            for (const button of previewTabs) {
+                const active = button === tab;
+                button.setAttribute('aria-selected', String(active));
+                button.tabIndex = active ? 0 : -1;
+                document.getElementById(button.dataset.document).hidden = !active;
+            }
+            paper.setAttribute('aria-labelledby', tab.id);
+            paper.scrollTop = 0;
+            updatePreviewLabel();
+        }
+
+        previewTabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => selectPreview(tab));
+            tab.addEventListener('keydown', event => {
+                const last = previewTabs.length - 1;
+                const next = { ArrowLeft: (index + last) % previewTabs.length, ArrowRight: (index + 1) % previewTabs.length, Home: 0, End: last }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                selectPreview(previewTabs[next]);
+                previewTabs[next].focus();
             });
         });
 
-        const paper = document.getElementById('preview-paper');
         if (window.ResizeObserver) {
             new ResizeObserver(([entry]) => {
                 const scale = Math.min(1, entry.contentRect.width / (210 * 96 / 25.4));
@@ -1134,6 +1036,10 @@
             button: document.getElementById('route_distance_action'),
             kmField: document.getElementById('km'),
         });
+        for (const slot of document.querySelectorAll('[data-icon]')) {
+            slot.innerHTML = window.tripIcon(slot.dataset.icon);
+        }
+        if (matchMedia('(max-width: 880px)').matches) document.getElementById('trip-archive').open = false;
         createNewRecord();
         setArchiveStatus("loading", "Підключення до Firestore");
         connectArchive();
