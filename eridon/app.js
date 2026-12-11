@@ -14,6 +14,7 @@ const refreshDistance = window.installTripDistance({
   status: get('distance-status'),
   button: get('distance-action'),
   kmField: form.elements.km,
+  mapSection: get('route-map'),
 })
 const archive = get('archive')
 const tabs = [...root.querySelectorAll('[data-document]')]

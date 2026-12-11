@@ -70,6 +70,45 @@
 .route-distance p { flex-basis: 100%; margin: 0; }
 .route-distance button[hidden] { display: none; }
 .route-distance-source { color: #52617a; font-size: 11px; }
+.trip-map {
+  margin-top: 10px;
+  border: 1px solid #dce6fa;
+  border-radius: 8px;
+  background: #f6f8ff;
+}
+.trip-map-view {
+  isolation: isolate;
+  height: clamp(210px, 29vh, 290px);
+  border-radius: 7px 7px 0 0;
+  background: #eaf0f8;
+}
+.trip-map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  color: #364867;
+  font-size: 12px;
+}
+.trip-map-status { flex-basis: 100%; }
+.trip-map-status:empty { display: none; }
+.trip-map-hit { cursor: grab; touch-action: none; }
+.trip-map-dragging, .trip-map-dragging .trip-map-hit { cursor: grabbing; }
+.trip-map-address, .trip-map-via {
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #12214372;
+}
+.trip-map-address {
+  display: grid;
+  place-items: center;
+  background: #3458d4;
+  color: #fff;
+  font-weight: 700;
+}
+.trip-map-via { background: #b25918; }
 .trip-nav ~ .trip-workspace { min-height: calc(100dvh - 61px); }
 .trip-nav ~ .trip-workspace .trip-new { margin-top: 0; }
 @media (max-width: 880px) {
