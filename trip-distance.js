@@ -151,9 +151,12 @@
     let current
     let baseRoute
     let visibleRoute
+    const history = []
     let waitingForEdit = false
 
-    const routeMap = window.createTripMap?.(mapSection, { edit: changeRoute, reset: resetRoute })
+    const routeMap = window.createTripMap?.(mapSection, {
+      edit: changeRoute, remove: removeDetour, undo: undoRoute, reset: resetRoute,
+    })
 
     function show(message, action = '') {
       status.textContent = message
@@ -168,18 +171,35 @@
         ? ` Для ${result.approximate.length === 1 ? 'точки' : 'точок'} № ${result.approximate.join(', ')} використано розташування вулиці.`
         : ''
       show(`Орієнтовний кілометраж · ${numberFormat.format(result.km)} км.${detail}`, 'Підставити в кілометраж')
-      routeMap?.render(result, fit)
+      routeMap?.render(result, { fit, canUndo: history.length > 0 })
       routeMap?.setBusy(false)
     }
 
     function resetRoute() {
-      if (!current && baseRoute) showRoute(baseRoute, true)
+      if (current || !baseRoute || visibleRoute === baseRoute) return
+      history.push(visibleRoute)
+      showRoute(baseRoute, true)
     }
 
-    async function changeRoute(index, coordinate, replace = false) {
+    function undoRoute() {
+      if (!current && history.length) showRoute(history.pop())
+    }
+
+    function changeRoute(index, coordinate, replace = false) {
       if (current || !visibleRoute) return
       const stops = [...visibleRoute.stops]
       stops.splice(index, replace ? 1 : 0, { coordinate })
+      rebuildRoute(stops, 'Не вдалося прокласти об’їзд через цю точку. Оберіть місце ближче до дороги.')
+    }
+
+    function removeDetour(index) {
+      const stop = visibleRoute?.stops[index]
+      if (current || !stop || stop.number !== undefined) return
+      const stops = visibleRoute.stops.filter((_, position) => position !== index)
+      rebuildRoute(stops, 'Не вдалося перебудувати маршрут після видалення точки. Спробуйте ще раз.')
+    }
+
+    async function rebuildRoute(stops, noRouteMessage) {
       const controller = new AbortController()
       current = controller
       button.disabled = true
@@ -188,11 +208,12 @@
         const result = await routeBetween(stops, controller.signal)
         if (controller.signal.aborted) return
         if (result.km !== undefined && result.legs.some(leg => leg.length > 1)) {
+          history.push(visibleRoute)
           showRoute(result)
           return
         }
         showRoute(visibleRoute)
-        routeMap.setBusy(false, 'Не вдалося прокласти об’їзд через цю точку. Оберіть місце ближче до дороги.')
+        routeMap.setBusy(false, noRouteMessage)
       } catch {
         if (!controller.signal.aborted) {
           showRoute(visibleRoute)
@@ -214,6 +235,7 @@
       current?.abort()
       current = undefined
       baseRoute = visibleRoute = undefined
+      history.length = 0
       routeMap?.hide()
 
       if (points.length < 2) {
