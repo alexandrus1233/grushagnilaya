@@ -79,8 +79,25 @@
 .trip-map-view {
   isolation: isolate;
   height: clamp(210px, 29vh, 290px);
-  border-radius: 7px 7px 0 0;
   background: #eaf0f8;
+}
+.trip-map-direction[hidden] + .trip-map-view { border-radius: 7px 7px 0 0; }
+.trip-map-direction {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  color: #364867;
+  font-size: 12px;
+  font-weight: 650;
+}
+.trip-map-direction select {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid #d5deee;
+  border-radius: 6px;
+  color: #263858;
+  background: #fff;
 }
 .trip-map-controls {
   display: flex;
@@ -93,6 +110,7 @@
   font-size: 12px;
 }
 .trip-map-status { flex-basis: 100%; }
+.trip-map-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .trip-map-status:empty { display: none; }
 .trip-map-hit { cursor: grab; touch-action: none; }
 .trip-map-dragging, .trip-map-dragging .trip-map-hit { cursor: grabbing; }
