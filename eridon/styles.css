@@ -330,9 +330,6 @@ body { margin: 0; }
 .trip-button [data-icon] { width: 15px; height: 15px; }
 .trip-workspace .trip-button-link { background: #eef2ff; color: #2b4ebc; }
 .trip-button-link:hover { background: #e3ebff; }
-.trip-workspace .trip-maps { color: #52617a; min-height: 32px; padding-inline: 3px; }
-.trip-maps:hover[href] { color: #2b4ebc; }
-.trip-maps[aria-disabled="true"] { color: #687891; }
 .trip-workspace .trip-button-outline { color: #263858; border-color: #d5deee; background: #fff; }
 .trip-button-outline:hover { border-color: #a5b8e6; background: #f4f7ff; }
 .trip-workspace .trip-button-primary { background: var(--blue); color: #fff; border-color: #2d4fc5; }

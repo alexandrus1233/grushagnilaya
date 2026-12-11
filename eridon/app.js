@@ -9,7 +9,6 @@ const icons = {
   search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
   folder: '<path d="M3 19V6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11z"/>',
   storage: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8m-8 4h8m-8 6h3"/>',
-  external: '<path d="M13 5h6v6m0-6-8 8m6 0v6H5V7h6"/>',
   clipboard: '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1" fill="#eef2ff"/><path d="M9 11h6m-6 4h6"/>',
   route: '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M8 5h7a3.5 3.5 0 0 1 0 7h-6a3.5 3.5 0 0 0 0 7h7"/>',
   calculator: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M9 11h.01M15 11h.01M9 15h.01M15 15h.01M9 18h.01M15 18h.01"/>',
@@ -28,6 +27,13 @@ const root = document.querySelector('[data-trip-workspace]')
 const get = id => root.querySelector(`#trip-${id}`)
 const form = get('form')
 const route = get('route-points')
+const refreshDistance = window.installTripDistance({
+  route,
+  inputSelector: 'input',
+  status: get('distance-status'),
+  button: get('distance-action'),
+  kmField: form.elements.km,
+})
 const archive = get('archive')
 const tabs = [...root.querySelectorAll('[data-document]')]
 const exportButton = get('export-word')
@@ -131,6 +137,7 @@ function addPoint(value = '', focus = false) {
     row.remove()
     updateRouteLabels()
     next?.querySelector('input').focus()
+    refreshDistance()
     updateForm()
   })
   route.append(row)
@@ -159,14 +166,6 @@ function updateForm(delay = 400) {
   get('vat').value = currency(vat)
   get('total').value = currency(gross)
   get('file-name').textContent = fileNames[activeDocument] + (data.number ? ` № ${data.number}` : '')
-  const maps = get('maps')
-  const hasRoute = data.points.length > 1
-  maps.setAttribute('aria-disabled', String(!hasRoute))
-  if (hasRoute) {
-    maps.href = `https://www.google.com/maps/dir/${data.points.map(encodeURIComponent).join('/')}`
-  } else {
-    maps.removeAttribute('href')
-  }
   setStatus(get('export-status'))
   clearTimeout(previewTimer)
   const version = ++previewVersion
@@ -403,6 +402,7 @@ function loadRecord(record) {
   const points = [...data.points]
   while (points.length < 2) points.push('')
   for (const point of points) addPoint(point)
+  refreshDistance({ archived: true })
   get('title').textContent = `Рейс № ${data.number}`
   setStatus(get('save-status'))
   updateForm(0)
@@ -420,6 +420,7 @@ function newRecord(focus = false) {
   route.replaceChildren()
   addPoint()
   addPoint()
+  refreshDistance()
   get('title').textContent = 'Новий рейс'
   setStatus(get('save-status'))
   updateForm(0)
