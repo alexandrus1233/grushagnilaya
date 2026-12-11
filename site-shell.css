@@ -54,6 +54,22 @@
 }
 .site-nav .connection-status[data-state="ready"]::before { background: #81d9b5; }
 .site-nav .connection-status[data-state="error"]::before { background: #ffa0a7; }
+.route-distance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border: 1px solid #dce6fa;
+  border-radius: 8px;
+  color: #364867;
+  background: #f4f7ff;
+  font-size: 13px;
+}
+.route-distance p { flex-basis: 100%; margin: 0; }
+.route-distance button[hidden] { display: none; }
+.route-distance-source { color: #52617a; font-size: 11px; }
 .eridon-nav ~ .trip-workspace { min-height: calc(100dvh - 61px); }
 .eridon-nav ~ .trip-workspace .trip-sidebar { top: 0; height: calc(100dvh - 61px); }
 .eridon-nav ~ .trip-workspace .trip-new { margin-top: 0; }

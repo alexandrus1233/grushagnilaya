@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../site-shell.css">
   <link rel="stylesheet" href="../trip-suggestions.css">
   <script src="../trip-suggestions.js" defer></script>
+  <script src="../trip-distance.js" defer></script>
   <script src="./vendor/jszip.min.js" defer></script>
   <script src="./vendor/docx-preview.min.js" defer></script>
   <script src="./app.js" type="module"></script>
@@ -109,11 +110,12 @@
               <button class="trip-button trip-button-link" id="trip-add-point" type="button">
                 <span data-icon="plus" aria-hidden="true"></span> Додати точку
               </button>
-              <a class="trip-button trip-maps" id="trip-maps" role="link" aria-disabled="true" target="_blank" rel="noopener noreferrer" aria-describedby="trip-map-hint">
-                Google Maps <span data-icon="external" aria-hidden="true"></span>
-              </a>
             </div>
-            <span class="trip-sr" id="trip-map-hint">Для відкриття карти заповніть щонайменше дві точки.</span>
+            <div class="route-distance">
+              <p id="trip-distance-status" role="status"></p>
+              <button class="trip-button trip-button-outline" id="trip-distance-action" type="button" hidden></button>
+              <a class="route-distance-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
+            </div>
           </section>
           <section class="trip-form-section" aria-labelledby="trip-cost-title">
             <h2 id="trip-cost-title">

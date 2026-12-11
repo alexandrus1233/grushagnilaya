@@ -231,6 +231,7 @@
     <link rel="stylesheet" href="./trip-suggestions.css">
     <link rel="icon" href="./eridon/favicon.svg" type="image/svg+xml">
     <script src="./trip-suggestions.js"></script>
+    <script src="./trip-distance.js"></script>
 </head>
 <body>
     <header class="topbar site-nav">
@@ -296,7 +297,11 @@
                         <div id="route_inputs"></div>
                         <div class="route-actions">
                             <button type="button" onclick="addRoutePoint('', true)">＋ Додати точку</button>
-                            <button type="button" onclick="openGoogleMaps()">Google Maps ↗</button>
+                        </div>
+                        <div class="route-distance">
+                            <p id="route_distance_status" role="status"></p>
+                            <button id="route_distance_action" type="button" hidden></button>
+                            <a class="route-distance-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
                         </div>
                     </fieldset>
                     <fieldset>
@@ -309,10 +314,6 @@
                             <div>
                                 <label for="price">Тариф, грн/км</label>
                                 <div class="trip-suggest-control"><input type="text" id="price" inputmode="decimal" oninput="updateDoc()"></div>
-                            </div>
-                            <div class="full-width">
-                                <label for="sum_words">Сума словами</label>
-                                <input type="text" id="sum_words" oninput="updateDocManualWords()">
                             </div>
                         </div>
                         <div class="sum-row"><span>Разом без ПДВ</span><output id="total-display" for="km price">0,00 грн</output></div>
@@ -841,6 +842,7 @@
                     addRoutePoint("");
                 }
                 
+                refreshDistance({ archived: true });
                 updateDoc();
                 renderSavedList(); 
             }
@@ -884,6 +886,7 @@
             container.innerHTML = '';
             addRoutePoint(""); 
             
+            refreshDistance();
             updateDoc();
             renderSavedList();
             if (moveFocus) focusEditor();
@@ -899,22 +902,6 @@
                     }
                 }).catch(err => alert("Помилка видалення: " + err));
             }
-        }
-
-        function openGoogleMaps() {
-            const routeInputs = document.querySelectorAll('.route-point');
-            let points = [];
-            routeInputs.forEach(input => { 
-                if (input.value.trim() !== "") points.push(encodeURIComponent(input.value.trim())); 
-            });
-
-            if (points.length < 2) {
-                alert("Для прокладання маршруту потрібно мінімум 2 точки!");
-                return;
-            }
-
-            const url = `https://www.google.com/maps/dir/${points.join('/')}`;
-            window.open(url, '_blank', 'noopener,noreferrer');
         }
 
         // --- ДОПОМІЖНІ ФУНКЦІЇ ДЛЯ РЕНДЕРУ ---
@@ -968,6 +955,7 @@
                 row.remove();
                 labelRoutePoints();
                 nextRow.querySelector('input').focus();
+                refreshDistance();
                 updateDoc();
             } else {
                 alert("Має бути хоча б одна точка маршруту!");
@@ -1049,11 +1037,6 @@
             return `${words} ${currency} ${centsStr} коп.`;
         }
 
-        function updateDocManualWords() {
-            manualWords = document.getElementById('sum_words').value;
-            setElementsText('val-sum-words', manualWords);
-        }
-
         function updateDoc() {
             const docNum = document.getElementById('doc_num').value;
             const docDate = formatDate(document.getElementById('doc_date').value);
@@ -1076,7 +1059,6 @@
             const sum = km * price;
             const sumWordsGenerated = manualWords ?? getUahWords(sum);
             
-            document.getElementById('sum_words').value = sumWordsGenerated;
 
             const priceStr = priceText ? price.toFixed(2).replace('.', ',') : "";
             const sumStr = (kmText || priceText) ? sum.toFixed(2).replace('.', ',') : "";
@@ -1144,6 +1126,13 @@
             label: 'Попередні тарифи',
             getValues: priceSuggestions,
             normalize: value => value.trim().replace('.', ','),
+        });
+        const refreshDistance = window.installTripDistance({
+            route: document.getElementById('route_inputs'),
+            inputSelector: '.route-point',
+            status: document.getElementById('route_distance_status'),
+            button: document.getElementById('route_distance_action'),
+            kmField: document.getElementById('km'),
         });
         createNewRecord();
         setArchiveStatus("loading", "Підключення до Firestore");
