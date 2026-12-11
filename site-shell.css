@@ -71,10 +71,8 @@
 .route-distance button[hidden] { display: none; }
 .route-distance-source { color: #52617a; font-size: 11px; }
 .trip-nav ~ .trip-workspace { min-height: calc(100dvh - 61px); }
-.trip-nav ~ .trip-workspace .trip-sidebar { top: 0; height: calc(100dvh - 61px); }
 .trip-nav ~ .trip-workspace .trip-new { margin-top: 0; }
 @media (max-width: 880px) {
-  .trip-nav ~ .trip-workspace .trip-sidebar { height: auto; }
   .trip-nav ~ .trip-workspace .trip-new { justify-self: start; }
 }
 @media (max-width: 670px) {

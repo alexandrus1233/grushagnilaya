@@ -7,7 +7,8 @@ match /tantsiuraTrips/{recordId} {
     return entry.keys().hasOnly(['trip', 'revision', 'updatedAt'])
       && entry.revision is int && entry.revision >= 1
       && entry.updatedAt == request.time
-      && trip.keys().hasOnly(['number', 'date', 'car', 'points', 'km', 'price'])
+      && trip.keys().hasOnly(['number', 'tripNum', 'date', 'car', 'points', 'km', 'price'])
+      && (!('tripNum' in trip) || (trip.tripNum is string && trip.tripNum.size() <= 64))
       && trip.number is string && trip.number.size() > 0 && trip.number.size() <= 32
       && trip.date is string && trip.date.size() == 10
       && trip.car is string && trip.car.size() > 0 && trip.car.size() <= 85
