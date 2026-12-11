@@ -18,9 +18,9 @@ body { margin: 0; }
 }
 .trip-workspace *, .trip-workspace *::before, .trip-workspace *::after { box-sizing: border-box; }
 .trip-workspace [hidden] { display: none !important; }
-.trip-workspace :is(button, input) { font: inherit; }
+.trip-workspace :is(button, input, select) { font: inherit; }
 .trip-workspace :is(h1, h2, p) { margin: 0; }
-.trip-workspace :is(button, a, input):focus-visible,
+.trip-workspace :is(button, a, input, select):focus-visible,
 .trip-workspace [tabindex]:focus-visible {
   outline: 3px solid #6d92ff;
   outline-offset: 3px;
@@ -239,7 +239,7 @@ body { margin: 0; }
 .trip-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 12px; margin-top: 13px; }
 .trip-field { display: grid; align-content: start; gap: 5px; min-width: 0; color: #2e3d56; font-weight: 650; font-size: 12px; }
 .trip-span { grid-column: 1 / -1; }
-.trip-field input, .trip-route-row input {
+.trip-field :is(input, select), .trip-route-row input {
   min-height: 40px;
   min-width: 0;
   width: 100%;
@@ -251,7 +251,7 @@ body { margin: 0; }
   font-weight: 400;
   font-size: 13px;
 }
-.trip-field input:focus, .trip-route-row input:focus { border-color: #7793f0; background: #fff; }
+.trip-field :is(input, select):focus, .trip-route-row input:focus { border-color: #7793f0; background: #fff; }
 .trip-field input::placeholder, .trip-route-row input::placeholder { color: #758398; }
 .trip-field input[type="date"] { appearance: none; }
 .trip-input-unit { position: relative; }
