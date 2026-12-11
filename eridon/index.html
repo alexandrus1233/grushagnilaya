@@ -8,10 +8,13 @@
   <title>Танцюра · Документи рейсів</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./vendor/leaflet.css">
   <link rel="stylesheet" href="../site-shell.css">
   <link rel="stylesheet" href="../trip-suggestions.css">
   <script src="../trip-icons.js" defer></script>
   <script src="../trip-suggestions.js" defer></script>
+  <script src="./vendor/leaflet.js" defer></script>
+  <script src="../trip-map.js" defer></script>
   <script src="../trip-distance.js" defer></script>
   <script src="./vendor/jszip.min.js" defer></script>
   <script src="./vendor/docx-preview.min.js" defer></script>
@@ -121,6 +124,7 @@
               <button class="trip-button trip-button-outline" id="trip-distance-action" type="button" hidden></button>
               <a class="route-distance-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
             </div>
+            <div class="trip-map" id="trip-route-map" hidden></div>
           </section>
           <section class="trip-form-section" aria-labelledby="trip-cost-title">
             <h2 id="trip-cost-title">

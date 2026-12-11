@@ -68,12 +68,15 @@
 
     </style>
     <link rel="stylesheet" href="./eridon/styles.css">
+    <link rel="stylesheet" href="./eridon/vendor/leaflet.css">
     <link rel="stylesheet" href="./site-shell.css">
     <link rel="stylesheet" href="./legacy-theme.css">
     <link rel="stylesheet" href="./trip-suggestions.css">
     <link rel="icon" href="./eridon/favicon.svg" type="image/svg+xml">
     <script src="./trip-icons.js"></script>
     <script src="./trip-suggestions.js"></script>
+    <script src="./eridon/vendor/leaflet.js"></script>
+    <script src="./trip-map.js"></script>
     <script src="./trip-distance.js"></script>
 </head>
 <body>
@@ -166,6 +169,7 @@
                                 <button class="trip-button trip-button-outline" id="route_distance_action" type="button" hidden></button>
                                 <a class="route-distance-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
                             </div>
+                            <div class="trip-map" id="route_map" hidden></div>
                         </fieldset>
                         <fieldset class="trip-form-section" aria-labelledby="trip-cost-title">
                             <h2 id="trip-cost-title"><span class="trip-section-icon" data-icon="calculator" aria-hidden="true"></span> Вартість перевезення</h2>
@@ -1035,6 +1039,7 @@
             status: document.getElementById('route_distance_status'),
             button: document.getElementById('route_distance_action'),
             kmField: document.getElementById('km'),
+            mapSection: document.getElementById('route_map'),
         });
         for (const slot of document.querySelectorAll('[data-icon]')) {
             slot.innerHTML = window.tripIcon(slot.dataset.icon);
