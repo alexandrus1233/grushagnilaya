@@ -110,6 +110,7 @@ body { margin: 0; }
 }
 .trip-archive summary::-webkit-details-marker { display: none; }
 .trip-archive summary [data-icon] { color: #92a7cf; }
+.trip-archive-scroll { overflow-y: scroll; scrollbar-gutter: stable; padding-right: 6px; }
 .trip-count {
   margin-left: auto;
   padding: 0 7px;
@@ -238,6 +239,7 @@ body { margin: 0; }
 }
 .trip-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 12px; margin-top: 13px; }
 .trip-field { display: grid; align-content: start; gap: 5px; min-width: 0; color: #2e3d56; font-weight: 650; font-size: 12px; }
+.trip-field label small { margin-left: 5px; color: var(--muted); font-weight: 500; }
 .trip-span { grid-column: 1 / -1; }
 .trip-field :is(input, select), .trip-route-row input {
   min-height: 40px;

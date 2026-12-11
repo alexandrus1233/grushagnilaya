@@ -34,7 +34,7 @@
       <button class="trip-new" type="button" id="trip-new">
         <span data-icon="plus" aria-hidden="true"></span> Новий рейс
       </button>
-      <details class="trip-archive" id="trip-archive" open>
+      <details class="trip-archive trip-archive-scroll" id="trip-archive" open>
         <summary>
           <span data-icon="archive" aria-hidden="true"></span>
           Хмарний архів
@@ -43,7 +43,7 @@
         <label class="trip-search">
           <span data-icon="search" aria-hidden="true"></span>
           <span class="trip-sr">Пошук в архіві</span>
-          <input id="trip-search" type="search" placeholder="Номер або маршрут" autocomplete="off">
+          <input id="trip-search" type="search" placeholder="№ рейсу, документа або маршрут" autocomplete="off">
         </label>
         <ul class="trip-records" id="trip-records"></ul>
         <div class="trip-archive-empty" id="trip-archive-empty">
@@ -79,6 +79,10 @@
                 <span>Дата</span>
                 <input id="trip-date" type="date" name="date" required>
               </label>
+              <div class="trip-field trip-span">
+                <label for="trip-reference">№ рейсу <small>лише для архіву</small></label>
+                <input id="trip-reference" name="tripNum" placeholder="Наприклад, TE-441362" maxlength="64">
+              </div>
               <div class="trip-field trip-span">
                 <label for="trip-car">Марка й номер авто</label>
                 <div class="trip-suggest-control">

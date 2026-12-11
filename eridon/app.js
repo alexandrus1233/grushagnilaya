@@ -321,7 +321,9 @@ async function deleteRecord(record) {
     setStatus(get('save-status'), unavailable, true)
     return
   }
-  if (!window.confirm(`Видалити рейс № ${record.data.number} з архіву?`)) return
+  const { number, tripNum } = record.data
+  const label = tripNum ? `рейс № ${tripNum} (документи № ${number})` : `рейс № ${number}`
+  if (!window.confirm(`Видалити ${label} з архіву?`)) return
   archiveBusy = true
   updateArchiveControls()
   try {
@@ -346,7 +348,7 @@ function renderRecords() {
   const list = get('records')
   list.replaceChildren()
   get('count').textContent = records.length
-  const matches = records.filter(({ data }) => [data.number, data.car, ...data.points].join(' ').toLocaleLowerCase('uk-UA').includes(query))
+  const matches = records.filter(({ data }) => [data.number, data.tripNum, data.car, ...data.points].join(' ').toLocaleLowerCase('uk-UA').includes(query))
   get('archive-empty').hidden = matches.length > 0
   const empty = !cloudReady ? 'Очікування зв’язку з Firestore'
     : query ? 'Нічого не знайдено' : 'Архів поки порожній'
@@ -361,12 +363,18 @@ function renderRecords() {
     open.type = remove.type = 'button'
     open.className = 'trip-record-open'
     open.setAttribute('aria-current', String(record.id === selectedId))
-    number.textContent = `Рейс № ${record.data.number}`
+    number.textContent = `Рейс № ${record.data.tripNum || record.data.number}`
     description.textContent = record.data.points.join(' – ')
-    open.append(number, description)
+    open.append(number)
+    if (record.data.tripNum) {
+      const documents = document.createElement('span')
+      documents.textContent = `Акт і рахунок № ${record.data.number}`
+      open.append(documents)
+    }
+    open.append(description)
     open.addEventListener('click', () => loadRecord(record))
     remove.className = 'trip-record-delete'
-    remove.setAttribute('aria-label', `Видалити рейс № ${record.data.number}`)
+    remove.setAttribute('aria-label', `Видалити рейс № ${record.data.tripNum || record.data.number}`)
     remove.innerHTML = `<span data-icon="x">${icon('x')}</span>`
     remove.addEventListener('click', () => deleteRecord(record))
     li.append(open, remove)
@@ -378,13 +386,13 @@ function loadRecord(record) {
   selectedId = record.id
   selectedRevision = record.revision ?? null
   const data = record.data
-  for (const name of ['number', 'date', 'car', 'km', 'price']) form.elements[name].value = data[name] || ''
+  for (const name of ['number', 'tripNum', 'date', 'car', 'km', 'price']) form.elements[name].value = data[name] || ''
   route.replaceChildren()
   const points = [...data.points]
   while (points.length < 2) points.push('')
   for (const point of points) addPoint(point)
   refreshDistance({ archived: true })
-  get('title').textContent = `Рейс № ${data.number}`
+  get('title').textContent = `Рейс № ${data.tripNum || data.number}`
   setStatus(get('save-status'))
   updateForm(0)
   renderRecords()
@@ -409,9 +417,9 @@ function newRecord(focus = false) {
   if (focus) form.elements.number.focus()
 }
 
-form.addEventListener('input', () => {
+form.addEventListener('input', event => {
   setStatus(get('save-status'))
-  updateForm()
+  if (event.target !== form.elements.tripNum) updateForm()
 })
 form.addEventListener('submit', async event => {
   event.preventDefault()
@@ -422,6 +430,8 @@ form.addEventListener('submit', async event => {
     return
   }
   const data = getData()
+  const tripNum = form.elements.tripNum.value.trim()
+  if (tripNum) data.tripNum = tripNum
   const currentId = selectedId
   archiveBusy = true
   updateArchiveControls()
@@ -430,7 +440,7 @@ form.addEventListener('submit', async event => {
     if (selectedId !== currentId) return
     selectedId = record.id
     selectedRevision = record.revision
-    get('title').textContent = `Рейс № ${data.number}`
+    get('title').textContent = `Рейс № ${tripNum || data.number}`
     setStatus(get('save-status'), 'Рейс збережено у Firebase.')
     renderRecords()
   } catch (error) {
