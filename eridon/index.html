@@ -92,16 +92,13 @@
                   <input id="trip-car" name="car" placeholder="Наприклад, МАН СА 3654 КА" maxlength="85" required>
                 </div>
               </div>
-              <div class="trip-field">
-                <label for="trip-mileage">Кілометраж</label>
-                <div class="trip-mileage-control">
-                  <div class="trip-input-unit">
-                    <input id="trip-mileage" name="km" inputmode="decimal" maxlength="12" placeholder="0" aria-describedby="trip-km-unit" required>
-                    <span id="trip-km-unit">км</span>
-                  </div>
-                  <button id="trip-mileage-uplift" type="button" class="trip-button trip-button-outline trip-mileage-toggle" aria-pressed="false" disabled>+10%</button>
-                </div>
-              </div>
+              <label class="trip-field">
+                <span>Кілометраж</span>
+                <span class="trip-input-unit">
+                  <input id="trip-mileage" name="km" inputmode="decimal" maxlength="12" placeholder="0" aria-describedby="trip-km-unit" required>
+                  <span id="trip-km-unit">км</span>
+                </span>
+              </label>
               <div class="trip-field">
                 <label for="trip-price">Тариф без ПДВ</label>
                 <div class="trip-input-unit trip-suggest-control">
@@ -123,7 +120,10 @@
               </button>
             </div>
             <div class="route-distance">
-              <p id="trip-distance-status" role="status"></p>
+              <div class="route-distance-estimate">
+                <p id="trip-distance-status" role="status"></p>
+                <button id="trip-mileage-uplift" type="button" class="trip-button trip-button-outline trip-mileage-toggle" aria-pressed="false" disabled hidden>+10%</button>
+              </div>
               <button class="trip-button trip-button-outline" id="trip-distance-action" type="button" hidden></button>
               <a class="route-distance-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
             </div>
