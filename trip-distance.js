@@ -231,6 +231,13 @@
     button.after(pinButton)
     pinButton.addEventListener('click', () => pinPicker?.open(readPoints(), missingPoint))
 
+    const upliftButton = document.createElement('button')
+    upliftButton.type = 'button'
+    upliftButton.className = 'trip-button trip-button-outline'
+    upliftButton.textContent = 'Підставити з +10%'
+    upliftButton.hidden = true
+    button.after(upliftButton)
+
     function readPoints() {
       return [...route.querySelectorAll(inputSelector)]
         .map((input, index) => ({ value: input.value.trim(), number: index + 1 }))
@@ -242,6 +249,8 @@
       button.hidden = !action
       button.disabled = !action
       button.textContent = action
+      upliftButton.hidden = !visibleRoute
+      upliftButton.disabled = !visibleRoute
     }
 
     function showRoute(result, fit = false) {
@@ -282,6 +291,7 @@
       const controller = new AbortController()
       current = controller
       button.disabled = true
+      upliftButton.disabled = true
       routeMap.setBusy(true, 'Перебудовуємо маршрут…')
       try {
         const result = await routeBetween(stops, controller.signal)
@@ -360,13 +370,20 @@
     route.addEventListener('change', event => {
       if (event.target.matches(inputSelector)) refresh()
     })
+    function applyMileage(km) {
+      kmField.value = String(km)
+      kmField.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+
     button.addEventListener('click', () => {
       if (!visibleRoute) {
         refresh({ retry: true })
         return
       }
-      kmField.value = String(visibleRoute.km)
-      kmField.dispatchEvent(new Event('input', { bubbles: true }))
+      applyMileage(visibleRoute.km)
+    })
+    upliftButton.addEventListener('click', () => {
+      if (visibleRoute) applyMileage(Math.round(visibleRoute.km * 10) * 11 / 100)
     })
     return refresh
   }
