@@ -165,7 +165,10 @@
                                 </button>
                             </div>
                             <div class="route-distance">
-                                <p id="route_distance_status" role="status"></p>
+                                <div class="route-distance-estimate">
+                                    <p id="route_distance_status" role="status"></p>
+                                    <button id="km-uplift" type="button" class="trip-button trip-button-outline trip-mileage-toggle" aria-pressed="false" disabled hidden>+10%</button>
+                                </div>
                                 <button class="trip-button trip-button-outline" id="route_distance_action" type="button" hidden></button>
                                 <a class="route-distance-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
                             </div>
@@ -176,10 +179,7 @@
                             <div class="trip-fields">
                                 <div class="trip-field">
                                     <label for="km">Відстань, км</label>
-                                    <div class="trip-mileage-control">
-                                        <input type="number" id="km" step="any" inputmode="decimal" oninput="updateDoc()">
-                                        <button id="km-uplift" type="button" class="trip-button trip-button-outline trip-mileage-toggle" aria-pressed="false" disabled>+10%</button>
-                                    </div>
+                                    <input type="number" id="km" step="any" inputmode="decimal" oninput="updateDoc()">
                                 </div>
                                 <div class="trip-field">
                                     <label for="price">Тариф, грн/км</label>

@@ -243,6 +243,7 @@
       button.hidden = !action
       button.disabled = !action
       button.textContent = action
+      upliftButton.hidden = !visibleRoute
       upliftButton.disabled = !visibleRoute
       upliftButton.setAttribute('aria-pressed', String(withUplift))
     }
@@ -376,23 +377,18 @@
     route.addEventListener('change', event => {
       if (event.target.matches(inputSelector)) refresh()
     })
-    function applyMileage(km) {
-      kmField.value = String(km)
-      kmField.dispatchEvent(new Event('input', { bubbles: true }))
-    }
-
     button.addEventListener('click', () => {
       if (!visibleRoute) {
         refresh({ retry: true })
         return
       }
-      applyMileage(mileage())
+      kmField.value = String(mileage())
+      kmField.dispatchEvent(new Event('input', { bubbles: true }))
     })
     upliftButton.addEventListener('click', () => {
       if (!visibleRoute || current) return
       withUplift = !withUplift
       showMileage()
-      applyMileage(mileage())
     })
     return refresh
   }
