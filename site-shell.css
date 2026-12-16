@@ -70,6 +70,18 @@
 .route-distance p { flex-basis: 100%; margin: 0; }
 .route-distance button[hidden] { display: none; }
 .route-distance-source { color: #52617a; font-size: 11px; }
+.trip-mileage-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.trip-mileage-control .trip-input-unit input { padding-right: 31px; }
+.trip-workspace .trip-mileage-toggle { padding-inline: 8px; }
+.trip-workspace .trip-mileage-toggle[aria-pressed="true"] {
+  color: #1d3d9a;
+  border-color: #7796ef;
+  background: #e1eaff;
+}
 .trip-map {
   margin-top: 10px;
   border: 1px solid #dce6fa;

@@ -5,7 +5,7 @@
   const pinKey = 'trip-address-pins-v1'
   const cacheLifetime = 7 * 24 * 60 * 60 * 1000
   const requestInterval = 1100
-  const numberFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1 })
+  const numberFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 })
   const streetType = /^(?:вулиця|проспект|провулок|бульвар|площа|набережна)\s/iu
   const houseNumber = /(?:^|\s)(\d{1,4}[\p{L}]?(?:[/-]\d+[\p{L}]?)?)$/u
   const addressCache = new Map()
@@ -190,12 +190,13 @@
     }
   }
 
-  window.installTripDistance = ({ route, inputSelector, status, button, kmField, mapSection }) => {
+  window.installTripDistance = ({ route, inputSelector, status, button, kmField, upliftButton, mapSection }) => {
     let key
     let current
     let baseRoute
     let visibleRoute
     let missingPoint
+    let withUplift = false
     const history = []
     let waitingForEdit = false
 
@@ -231,13 +232,6 @@
     button.after(pinButton)
     pinButton.addEventListener('click', () => pinPicker?.open(readPoints(), missingPoint))
 
-    const upliftButton = document.createElement('button')
-    upliftButton.type = 'button'
-    upliftButton.className = 'trip-button trip-button-outline'
-    upliftButton.textContent = 'Підставити з +10%'
-    upliftButton.hidden = true
-    button.after(upliftButton)
-
     function readPoints() {
       return [...route.querySelectorAll(inputSelector)]
         .map((input, index) => ({ value: input.value.trim(), number: index + 1 }))
@@ -249,16 +243,27 @@
       button.hidden = !action
       button.disabled = !action
       button.textContent = action
-      upliftButton.hidden = !visibleRoute
       upliftButton.disabled = !visibleRoute
+      upliftButton.setAttribute('aria-pressed', String(withUplift))
+    }
+
+    function mileage() {
+      const { km } = visibleRoute
+      return withUplift ? Math.round(km * 10) * 11 / 100 : km
+    }
+
+    function showMileage() {
+      const { approximate } = visibleRoute
+      const detail = approximate.length
+        ? ` Для ${approximate.length === 1 ? 'точки' : 'точок'} № ${approximate.join(', ')} використано розташування вулиці.`
+        : ''
+      const displayMileage = numberFormat.format(mileage())
+      show(`Орієнтовний кілометраж · ${displayMileage} км.${detail}`, 'Підставити в кілометраж')
     }
 
     function showRoute(result, fit = false) {
       visibleRoute = result
-      const detail = result.approximate.length
-        ? ` Для ${result.approximate.length === 1 ? 'точки' : 'точок'} № ${result.approximate.join(', ')} використано розташування вулиці.`
-        : ''
-      show(`Орієнтовний кілометраж · ${numberFormat.format(result.km)} км.${detail}`, 'Підставити в кілометраж')
+      showMileage()
       routeMap?.render(result, { fit, canUndo: history.length > 0 })
       routeMap?.setBusy(false)
     }
@@ -322,6 +327,7 @@
       current?.abort()
       current = undefined
       baseRoute = visibleRoute = undefined
+      if (archived || points.length === 0) withUplift = false
       missingPoint = undefined
       pinButton.hidden = !pinPicker || points.length === 0
       history.length = 0
@@ -380,10 +386,13 @@
         refresh({ retry: true })
         return
       }
-      applyMileage(visibleRoute.km)
+      applyMileage(mileage())
     })
     upliftButton.addEventListener('click', () => {
-      if (visibleRoute) applyMileage(Math.round(visibleRoute.km * 10) * 11 / 100)
+      if (!visibleRoute || current) return
+      withUplift = !withUplift
+      showMileage()
+      applyMileage(mileage())
     })
     return refresh
   }

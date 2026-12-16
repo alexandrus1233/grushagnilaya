@@ -176,7 +176,10 @@
                             <div class="trip-fields">
                                 <div class="trip-field">
                                     <label for="km">Відстань, км</label>
-                                    <input type="number" id="km" step="any" inputmode="decimal" oninput="updateDoc()">
+                                    <div class="trip-mileage-control">
+                                        <input type="number" id="km" step="any" inputmode="decimal" oninput="updateDoc()">
+                                        <button id="km-uplift" type="button" class="trip-button trip-button-outline trip-mileage-toggle" aria-pressed="false" disabled>+10%</button>
+                                    </div>
                                 </div>
                                 <div class="trip-field">
                                     <label for="price">Тариф, грн/км</label>
@@ -1039,6 +1042,7 @@
             status: document.getElementById('route_distance_status'),
             button: document.getElementById('route_distance_action'),
             kmField: document.getElementById('km'),
+            upliftButton: document.getElementById('km-uplift'),
             mapSection: document.getElementById('route_map'),
         });
         for (const slot of document.querySelectorAll('[data-icon]')) {
