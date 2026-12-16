@@ -127,6 +127,31 @@
   font-weight: 700;
 }
 .trip-map-via { background: #b25918; }
+.trip-pin-dialog {
+  box-sizing: border-box;
+  width: min(610px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid #d5deee;
+  border-radius: 12px;
+  color: #263858;
+  background: #fff;
+}
+.trip-pin-dialog::backdrop { background: #15213b91; }
+.trip-pin-fields { display: grid; gap: 8px; padding: 12px; }
+.trip-pin-fields label { display: grid; gap: 4px; font-weight: 650; min-width: 0; }
+.trip-pin-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid #d5deee;
+  border-radius: 6px;
+  color: inherit;
+  background: #fff;
+}
+.trip-pin-status:empty { display: none; }
+.trip-pin-map { isolation: isolate; height: clamp(210px, 45dvh, 380px); }
+.trip-pin-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; padding: 12px; }
 .trip-nav ~ .trip-workspace { min-height: calc(100dvh - 61px); }
 .trip-nav ~ .trip-workspace .trip-new { margin-top: 0; }
 @media (max-width: 880px) {
@@ -137,5 +162,5 @@
   .site-nav { justify-content: flex-start; column-gap: 12px; }
 }
 @media print {
-  .site-nav { display: none !important; }
+  .site-nav, .trip-pin-dialog { display: none !important; }
 }

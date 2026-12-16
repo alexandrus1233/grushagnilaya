@@ -196,4 +196,124 @@
 
     return { render, setBusy, hide }
   }
+  window.createTripPinPicker = (section, { lookup, hasPin, save }) => {
+    if (!leaflet || !section) return null
+    const dialog = document.createElement('dialog')
+    dialog.className = 'trip-pin-dialog'
+    dialog.setAttribute('aria-label', 'Уточнити точку маршруту')
+    dialog.innerHTML = `
+      <div class="trip-pin-fields">
+        <label>Точка маршруту <select data-pin-point></select></label>
+        <label data-pin-results hidden>Знайдені місця <select></select></label>
+        <p>Натисніть на мапу, щоб поставити позначку.</p>
+        <p class="trip-pin-status" role="status"></p>
+      </div>
+      <div class="trip-pin-map" aria-label="Мапа для вибору позначки"></div>
+      <div class="trip-pin-actions">
+        <button type="button" class="trip-button trip-button-outline" data-pin-auto hidden>Шукати автоматично</button>
+        <button type="button" class="trip-button trip-button-outline" data-pin-close>Закрити</button>
+        <button type="button" class="trip-button trip-button-primary" data-pin-save disabled>Застосувати позначку</button>
+      </div>`
+    section.after(dialog)
+    const pointSelect = dialog.querySelector('[data-pin-point]')
+    const resultsLabel = dialog.querySelector('[data-pin-results]')
+    const resultSelect = resultsLabel.querySelector('select')
+    const applyButton = dialog.querySelector('[data-pin-save]')
+    const autoButton = dialog.querySelector('[data-pin-auto]')
+    const status = dialog.querySelector('.trip-pin-status')
+    let map
+    let marker
+    let points
+    let results
+    let request
+    let coordinate
+
+    function mark(value, zoom) {
+      coordinate = value
+      const latLng = toLatLng(value)
+      if (!marker) {
+        marker = leaflet.marker(latLng, {
+          icon: leaflet.divIcon({ className: 'trip-map-address', html: '✓', iconSize: [25, 25] }),
+        }).addTo(map)
+      } else {
+        marker.setLatLng(latLng)
+      }
+      if (zoom) map.setView(latLng, zoom, { animate: false })
+      applyButton.disabled = false
+    }
+
+    async function choosePoint() {
+      request?.abort()
+      const point = points[Number(pointSelect.value)]
+      const controller = new AbortController()
+      request = controller
+      marker?.remove()
+      marker = coordinate = undefined
+      map.setView([48.9, 31.3], 6, { animate: false })
+      resultsLabel.hidden = true
+      applyButton.disabled = true
+      autoButton.hidden = !hasPin(point)
+      status.textContent = 'Шукаємо адресу на мапі…'
+      try {
+        const found = await lookup(point.value, controller.signal)
+        if (controller.signal.aborted || coordinate) return
+        results = found.choices || []
+        if (results.length) {
+          resultSelect.replaceChildren(new Option('Виберіть місце зі списку', ''),
+            ...results.map((place, index) => new Option(place.label, String(index))))
+          resultsLabel.hidden = false
+        }
+        const center = found.coordinate || found.center || results[0]?.coordinate
+        if (center) map.setView(toLatLng(center), 15, { animate: false })
+        if (found.coordinate && !found.approximate) mark(found.coordinate)
+        status.textContent = center ? '' : 'Адресу не знайдено. Знайдіть місце на мапі вручну.'
+      } catch {
+        if (!controller.signal.aborted && !coordinate) status.textContent = 'Пошук зараз недоступний. Можна поставити позначку вручну.'
+      }
+    }
+
+    pointSelect.addEventListener('change', choosePoint)
+    resultSelect.addEventListener('change', () => {
+      if (resultSelect.value !== '') mark(results[Number(resultSelect.value)].coordinate, 15)
+    })
+    dialog.querySelector('[data-pin-close]').addEventListener('click', () => dialog.close())
+    dialog.addEventListener('close', () => request?.abort())
+    applyButton.addEventListener('click', () => {
+      if (!coordinate) return
+      save(points[Number(pointSelect.value)], coordinate)
+      dialog.close()
+    })
+    autoButton.addEventListener('click', () => {
+      save(points[Number(pointSelect.value)], null)
+      dialog.close()
+    })
+
+    return {
+      open(routePoints, selectedNumber) {
+        if (!routePoints.length || dialog.open) return
+        points = routePoints
+        pointSelect.replaceChildren(...points.map((point, index) => new Option(`${point.number}. ${point.value}`, String(index))))
+        pointSelect.selectedIndex = Math.max(0, points.findIndex(point => point.number === selectedNumber))
+        dialog.showModal()
+        if (!map) {
+          map = leaflet.map(dialog.querySelector('.trip-pin-map'), { scrollWheelZoom: false, zoomControl: false, maxZoom: 19 })
+          leaflet.control.zoom({ zoomInTitle: 'Збільшити масштаб', zoomOutTitle: 'Зменшити масштаб' }).addTo(map)
+          leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
+          }).addTo(map)
+          map.on('click', event => {
+            mark(toCoordinate(event.latlng))
+            resultSelect.value = ''
+            status.textContent = ''
+          })
+          new ResizeObserver(() => {
+            if (dialog.open) map.invalidateSize({ pan: false })
+          }).observe(map.getContainer())
+        }
+        map.invalidateSize({ pan: false })
+        choosePoint()
+      },
+    }
+  }
 })()
