@@ -133,10 +133,13 @@ function* textRuns(node, range, style) {
     }
     let line = text.slice(start, end).trimEnd()
     range.setEnd(node, start + line.length)
-    const rect = range.getBoundingClientRect()
+    // A single letter at a wrap can include a hyphen box on the previous line.
+    // Never stretch it across the bounding rectangle of both lines.
+    const boxes = range.getClientRects()
+    const rect = boxes[boxes.length - 1]
     if (style.whiteSpace === 'normal') line = line.replace(/\s+/g, ' ')
-    line = line.replace(/[\u2010\u2011]/g, '-').replace(/[\u200b\ufeff]/g, '').replace(/\s/g, ' ')
-    if (rect.width && rect.height) yield { text: line, rect }
+    line = line.replace(/[\u2010\u2011]/g, '-').replace(/[\u00ad\u200b\ufeff]/g, '').replace(/\s/g, ' ')
+    if (line && rect?.width && rect.height) yield { text: line, rect }
     start = end
   }
 }
@@ -150,6 +153,7 @@ export async function renderPdf(pages, title) {
   for (const { root, font } of pages) {
     for (const el of [root, ...root.querySelectorAll('*')]) {
       el.style.setProperty('font-family', 'Trip' + font, 'important')
+      el.style.setProperty('hyphens', 'none', 'important')
       el.style.setProperty('overflow-wrap', 'anywhere', 'important')
     }
   }
