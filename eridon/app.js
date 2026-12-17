@@ -8,6 +8,7 @@ const root = document.querySelector('[data-trip-workspace]')
 const get = id => root.querySelector(`#trip-${id}`)
 const form = get('form')
 const route = get('route-points')
+const hiddenPoints = window.createHiddenTripSuggestions('trip-documents-tantsiura-hidden-points-v1', window.normalizeTripAddress)
 const refreshDistance = window.installTripDistance({
   route,
   inputSelector: 'input',
@@ -85,9 +86,11 @@ function installSuggestions(input, group) {
   window.installTripSuggestions(input, {
     label: suggestionLabels[group],
     getValues() {
-      return readRecords().flatMap(({ data }) => group === 'point' ? data.points : [data[group]])
+      const values = readRecords().flatMap(({ data }) => group === 'point' ? data.points : [data[group]])
         .map(value => suggestionValue(group, value))
+      return group === 'point' ? values.filter(hiddenPoints.isVisible) : values
     },
+    onRemove: group === 'point' ? hiddenPoints.hide : undefined,
     normalize: normalize[group],
   })
 }
@@ -439,6 +442,7 @@ form.addEventListener('submit', async event => {
   updateArchiveControls()
   try {
     const record = await cloud.save(currentId, selectedRevision, data)
+    if (!currentId) hiddenPoints.restore(data.points)
     if (selectedId !== currentId) return
     selectedId = record.id
     selectedRevision = record.revision

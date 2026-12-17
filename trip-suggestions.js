@@ -6,6 +6,33 @@
     return words.match(/[\p{L}\p{M}]+|\p{N}+/gu)?.join(' ') ?? ''
   }
 
+  function createHiddenTripSuggestions(storageKey, normalize) {
+    const hidden = new Set()
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '[]')
+      if (Array.isArray(saved)) saved.forEach(key => hidden.add(key))
+    } catch {}
+
+    function save() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify([...hidden]))
+      } catch {}
+    }
+
+    return {
+      isVisible: value => !hidden.size || !hidden.has(normalize(value)),
+      hide(value) {
+        hidden.add(normalize(value))
+        save()
+      },
+      restore(values) {
+        const previousSize = hidden.size
+        for (const value of values) hidden.delete(normalize(value))
+        if (hidden.size !== previousSize) save()
+      },
+    }
+  }
+
   function installTripSuggestions(input, {
     label, getValues, onChoose, onRemove,
     normalize = value => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('uk-UA'),
@@ -154,5 +181,6 @@
   }
 
   window.installTripSuggestions = installTripSuggestions
+  window.createHiddenTripSuggestions = createHiddenTripSuggestions
   window.normalizeTripAddress = normalizeTripAddress
 })()
