@@ -11,7 +11,7 @@ body { margin: 0; }
   --panel: #fff;
   --sidebar: #131e35;
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: clamp(312px, 24vw, 360px) minmax(0, 1fr);
   min-height: 100dvh;
   color: var(--ink);
   font: 14px/1.45 "Inter", "Segoe UI", Arial, sans-serif;
@@ -44,6 +44,7 @@ body { margin: 0; }
   white-space: nowrap;
 }
 .trip-sidebar {
+  min-width: 0;
   position: sticky;
   top: 0;
   height: 100dvh;
@@ -91,10 +92,12 @@ body { margin: 0; }
 .trip-new [data-icon] { width: 17px; height: 17px; color: #a9c0ff; }
 .trip-archive {
   margin-top: 28px;
+  padding-right: 6px;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: auto;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: #4b5f88 transparent;
 }
@@ -110,7 +113,6 @@ body { margin: 0; }
 }
 .trip-archive summary::-webkit-details-marker { display: none; }
 .trip-archive summary [data-icon] { color: #92a7cf; }
-.trip-archive-scroll { overflow-y: scroll; scrollbar-gutter: stable; padding-right: 6px; }
 .trip-count {
   margin-left: auto;
   padding: 0 7px;
@@ -143,23 +145,38 @@ body { margin: 0; }
 .trip-search input::placeholder { color: #a9b8d6; }
 .trip-search [data-icon] { width: 15px; height: 15px; }
 .trip-records { list-style: none; padding: 0; margin: 10px 0 0; }
-.trip-records li { display: flex; align-items: stretch; gap: 3px; margin-top: 6px; }
+.trip-records li { position: relative; padding-block: 4px; }
+.trip-records li + li { border-top: 1px solid #ffffff1c; }
 .trip-records button { color: inherit; border: 0; border-radius: 7px; background: transparent; }
-.trip-records button:hover, .trip-records button[aria-current="true"] { background: #2a416b; }
+.trip-records button:hover { background: #ffffff0d; }
+.trip-records button[aria-current="true"] { background: #2a416b; }
 .trip-records .trip-record-open {
-  min-width: 0;
-  flex: 1;
-  padding: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  width: 100%;
+  padding: 10px 8px;
   text-align: left;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: #c4d1ea;
 }
-.trip-record-open span, .trip-record-open strong {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.trip-record-open strong, .trip-record-open strong + span { padding-right: 29px; }
+.trip-record-open strong { color: #f4f7ff; font-size: 15px; }
+.trip-record-open strong + span { color: #dce6ff; margin-bottom: 3px; }
+.trip-record-open > span { display: flex; align-items: flex-start; gap: 7px; }
+.trip-record-open [data-icon] { width: 14px; height: 14px; margin-top: 2px; color: #9fb6e5; }
+.trip-record-open b { color: #edf3ff; font-weight: 600; border-left: 1px solid #ffffff40; padding-left: 8px; }
+.trip-records .trip-record-delete {
+  position: absolute;
+  top: 8px;
+  right: 1px;
+  padding: 7px;
+  display: grid;
+  color: #b5c4e0;
 }
-.trip-record-open span { color: #b5c4e0; font-size: 11px; }
-.trip-records .trip-record-delete { padding: 4px; align-self: center; color: #b5c4e0; }
 .trip-records .trip-record-delete:hover { color: #ffd4d4; background: #542d41; }
 .trip-archive-empty {
   margin-top: 3px;
@@ -450,7 +467,7 @@ body { margin: 0; }
   pointer-events: none;
 }
 @media (max-width: 1120px) {
-  .trip-workspace { grid-template-columns: 196px minmax(0, 1fr); }
+  .trip-workspace { grid-template-columns: clamp(268px, 30vw, 312px) minmax(0, 1fr); }
   .trip-sidebar { padding-inline: 12px; }
   .trip-main { padding-inline: 20px; }
   .trip-columns { gap: 13px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -462,7 +479,7 @@ body { margin: 0; }
   .trip-sidebar { position: static; height: auto; display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 18px; }
   .trip-brand { padding: 0; }
   .trip-new { margin: 0; }
-  .trip-archive { grid-column: 1 / -1; max-height: 235px; margin: 0; }
+  .trip-archive { grid-column: 1 / -1; min-width: 0; max-height: clamp(250px, 50dvh, 460px); margin: 0; }
   .trip-archive summary { margin: 0; padding: 6px 0; }
   .trip-archive[open] summary { margin-bottom: 6px; }
   .trip-search, .trip-archive-empty { max-width: 360px; }
