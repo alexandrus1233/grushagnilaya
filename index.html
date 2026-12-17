@@ -74,6 +74,7 @@
     <link rel="stylesheet" href="./trip-suggestions.css">
     <link rel="icon" href="./eridon/favicon.svg" type="image/svg+xml">
     <script src="./trip-icons.js"></script>
+    <script src="./trip-pdf.js"></script>
     <script src="./trip-archive.js"></script>
     <script src="./trip-suggestions.js"></script>
     <script src="./eridon/vendor/leaflet.js"></script>
@@ -387,9 +388,10 @@
                         </div>
                         <div class="trip-exports">
                             <button type="button" class="trip-button trip-button-outline" onclick="window.print()">
-                                <span data-icon="print" aria-hidden="true"></span> Друк / PDF
+                                <span data-icon="print" aria-hidden="true"></span> Друк
                             </button>
                         </div>
+                        <p class="trip-status trip-export-status" id="trip-export-status" role="status"></p>
                     </footer>
                 </section>
             </div>
@@ -823,11 +825,11 @@
         }
 
         function setElementsText(className, text) {
-            document.querySelectorAll('.' + className).forEach(el => { el.innerText = text; });
+            paper.querySelectorAll('.' + className).forEach(el => { el.innerText = text; });
         }
 
         function setElementsHTML(className, html) {
-            document.querySelectorAll('.' + className).forEach(el => { el.innerHTML = html; });
+            paper.querySelectorAll('.' + className).forEach(el => { el.innerHTML = html; });
         }
 
         function formatDate(dateString) {
@@ -948,7 +950,28 @@
         const paper = document.getElementById('preview-paper');
         const previewTabs = [...document.querySelectorAll('.trip-tabs [role="tab"]')];
 
+        window.installTripPdf({
+            current: () => document.getElementById('invoice').hidden ? 'act' : 'invoice',
+            number: () => document.getElementById('doc_num').value,
+            prepare(kind) {
+                const container = document.createElement('div');
+                container.className = 'trips-workspace trip-pdf-source';
+                container.setAttribute('aria-hidden', 'true');
+                const ids = kind === 'set' ? ['act-one', 'act-two', 'invoice'] : [kind === 'act' ? 'act-one' : 'invoice'];
+                const pages = ids.map(id => {
+                    const root = document.getElementById(id).cloneNode(true);
+                    root.removeAttribute('id');
+                    root.hidden = false;
+                    container.append(root);
+                    return { root, font: 'Serif', format: 'a4', top: 13 * 72 / 25.4, bottom: 13 * 72 / 25.4 };
+                });
+                document.body.append(container);
+                return { pages, dispose: () => container.remove() };
+            },
+        });
+
         function updatePreviewLabel() {
+            document.getElementById('trip-export-status').textContent = '';
             const tab = previewTabs.find(button => button.getAttribute('aria-selected') === 'true');
             const number = document.getElementById('doc_num').value.trim();
             document.getElementById('preview-file-name').textContent = tab.textContent + (number ? ' № ' + number : '');

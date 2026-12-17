@@ -455,8 +455,54 @@ body { margin: 0; }
 .trip-file strong, .trip-file small { display: block; }
 .trip-file strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .trip-file small { font-size: 11px; color: var(--muted); }
-.trip-exports { display: flex; flex-wrap: wrap; gap: 6px; }
-.trip-export-status { width: 100%; }
+.trip-exports { display: flex; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; gap: 6px; }
+.trip-export-status { width: 100%; overflow-wrap: anywhere; }
+.trip-exports .trip-pdf {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.trip-pdf .trip-button { background: #b93040; color: #fff; }
+.trip-pdf .trip-button:hover { background: #9f2334; }
+#trip-export-pdf { border-radius: 7px 0 0 7px; }
+#trip-pdf-toggle {
+  border-left-color: #ffffff66;
+  border-radius: 0 7px 7px 0;
+  padding-inline: 6px;
+}
+#trip-pdf-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+#trip-pdf-options {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 6px);
+  right: 0;
+  width: 217px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #d5deee;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px #1c315b24;
+}
+#trip-pdf-options button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  padding: 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink);
+}
+#trip-pdf-options button:hover { background: #eef3ff; }
+.trip-preview-foot { container-type: inline-size; }
+@container (max-width: 275px) {
+  .trip-exports .trip-button { padding-inline: 7px; }
+  .trip-exports .trip-button [data-icon] { display: none; }
+}
 .trip-print-frame {
   position: fixed;
   top: 0;
