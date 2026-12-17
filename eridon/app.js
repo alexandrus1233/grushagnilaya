@@ -201,7 +201,6 @@ async function refreshPreview(data, version) {
       renderComments: false,
     })
     if (version !== previewVersion) return
-    if (kind === 'act') content.querySelector('table')?.classList.add('act-approval-preview')
     preview.body.replaceChildren(styles, content)
     previewFrame.title = kind === 'act' ? 'Передперегляд акта' : 'Передперегляд рахунку'
     previewFrame.hidden = false
@@ -289,7 +288,6 @@ async function printDocuments() {
       window.docx.renderAsync(actBlob, act, styles, { ...options, className: 'trip-print-act' }),
       window.docx.renderAsync(invoiceBlob, invoice, invoiceStyles, { ...options, className: 'trip-print-invoice' }),
     ])
-    act.querySelector('table')?.classList.add('act-approval-preview')
     doc.body.className = 'trip-print-mode'
     doc.body.replaceChildren(styles, invoiceStyles, act, act.cloneNode(true), invoice)
     await doc.fonts.ready
