@@ -49,3 +49,22 @@
   }
   .trips-workspace .document table { table-layout: fixed; }
 }
+
+/* Same 10 mm page margin and 3 mm inner padding as the print layout. */
+.trip-pdf-source {
+  position: fixed;
+  top: 0;
+  left: -1200px;
+  opacity: 0;
+  pointer-events: none;
+}
+.trip-pdf-source .document {
+  display: flow-root;
+  width: 184mm;
+  min-height: 0;
+  padding: 0;
+  zoom: 1;
+  overflow-wrap: anywhere;
+}
+.trip-pdf-source table { table-layout: fixed; }
+@media print { .trip-pdf-source { display: none; } }

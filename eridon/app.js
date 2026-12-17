@@ -259,8 +259,54 @@ async function downloadDocument() {
   }
 }
 
+const pdfControls = window.installTripPdf({
+  current: () => activeDocument,
+  number: () => form.elements.number.value,
+  validate: () => templates && !pendingExport && form.reportValidity(),
+  setBusy(busy) {
+    pendingExport = busy
+    setOutputButtons()
+  },
+  async prepare(kind) {
+    const doc = await preparePrintDocuments(getData(), kind)
+    const pages = [...doc.querySelectorAll('.trip-print-document section')].map(section => {
+      const root = section.querySelector('article')
+      const style = doc.defaultView.getComputedStyle(section)
+      const top = parseFloat(style.paddingTop) * 72 / 96
+      const bottom = parseFloat(style.paddingBottom) * 72 / 96
+      return section.classList.contains('trip-print-act')
+        ? { root, font: 'Serif', format: 'a4', top, bottom }
+        : { root, font: 'Sans', format: 'letter', top, bottom }
+    })
+    return { pages, dispose: () => doc.body.replaceChildren() }
+  },
+})
+
 function setOutputButtons() {
-  exportButton.disabled = printButton.disabled = !templates || pendingExport
+  pdfControls.disabled = exportButton.disabled = printButton.disabled = !templates || pendingExport
+}
+
+async function preparePrintDocuments(data, kind) {
+  const doc = printFrame.contentDocument
+  if (doc?.URL !== printFrame.src || !doc.body) throw new Error('Перегляд для друку ще завантажується.')
+  const kinds = kind === 'set' ? ['act', 'invoice'] : [kind]
+  const documents = await Promise.all(kinds.map(async name => {
+    const blob = await buildWord(templates[name], data)
+    const styles = doc.createElement('div')
+    const content = doc.createElement('div')
+    content.className = 'trip-print-document'
+    styles.hidden = true
+    await window.docx.renderAsync(blob, content, styles, {
+      className: 'trip-print-' + name, useBase64URL: true, renderAltChunks: false, renderComments: false,
+    })
+    return { styles, content }
+  }))
+  doc.body.className = 'trip-print-mode'
+  const pages = documents.map(document => document.content)
+  if (kind === 'set') pages.splice(1, 0, pages[0].cloneNode(true))
+  doc.body.replaceChildren(...documents.map(document => document.styles), ...pages)
+  await doc.fonts.ready
+  return doc
 }
 
 async function printDocuments() {
@@ -269,28 +315,7 @@ async function printDocuments() {
   setOutputButtons()
   setStatus(get('export-status'), 'Готуємо два акти й рахунок до друку…')
   try {
-    const doc = printFrame.contentDocument
-    if (doc?.URL !== printFrame.src || !doc.body) throw new Error('Перегляд для друку ще завантажується.')
-    const data = getData()
-    const [actBlob, invoiceBlob] = await Promise.all([
-      buildWord(templates.act, data),
-      buildWord(templates.invoice, data),
-    ])
-    const styles = doc.createElement('div')
-    const act = doc.createElement('div')
-    const invoice = doc.createElement('div')
-    act.className = 'trip-print-document'
-    invoice.className = 'trip-print-document'
-    const options = { useBase64URL: true, renderAltChunks: false, renderComments: false }
-    const invoiceStyles = doc.createElement('div')
-    styles.hidden = invoiceStyles.hidden = true
-    await Promise.all([
-      window.docx.renderAsync(actBlob, act, styles, { ...options, className: 'trip-print-act' }),
-      window.docx.renderAsync(invoiceBlob, invoice, invoiceStyles, { ...options, className: 'trip-print-invoice' }),
-    ])
-    doc.body.className = 'trip-print-mode'
-    doc.body.replaceChildren(styles, invoiceStyles, act, act.cloneNode(true), invoice)
-    await doc.fonts.ready
+    await preparePrintDocuments(getData(), 'set')
     printFrame.contentWindow.focus()
     printFrame.contentWindow.print()
     setStatus(get('export-status'))
@@ -469,6 +494,7 @@ async function setupCloud() {
 
 exportButton.addEventListener('click', downloadDocument)
 printButton.addEventListener('click', printDocuments)
+setOutputButtons()
 previewFrame.addEventListener('load', () => updateForm(0))
 new ResizeObserver(fitPreview).observe(get('paper'))
 for (const [index, tab] of tabs.entries()) {
