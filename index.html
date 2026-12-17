@@ -487,12 +487,8 @@
             createNewRecord();
         }
 
-        const hiddenCarsKey = 'trip-documents-legacy-hidden-cars-v1';
-        const hiddenCars = new Set();
-        try {
-            const saved = JSON.parse(localStorage.getItem(hiddenCarsKey) || '[]');
-            if (Array.isArray(saved)) saved.forEach(car => hiddenCars.add(car));
-        } catch {}
+        const hiddenCars = window.createHiddenTripSuggestions('trip-documents-legacy-hidden-cars-v1', carKey);
+        const hiddenPoints = window.createHiddenTripSuggestions('trip-documents-legacy-hidden-points-v1', window.normalizeTripAddress);
 
         function normalizeCar(car) {
             return typeof car === 'string' ? car.trim().replace(/^автомобіль\s+/i, '') : '';
@@ -502,23 +498,17 @@
             return normalizeCar(car).replace(/\s+/g, ' ').toLocaleLowerCase('uk-UA');
         }
 
-        function saveHiddenCars() {
-            try {
-                localStorage.setItem(hiddenCarsKey, JSON.stringify([...hiddenCars]));
-            } catch {}
-        }
-
         function carSuggestions() {
             const cars = [
                 ...allTripsFromCloud.map(record => record.car),
                 ...Object.values(carriersData).map(carrier => carrier.car),
             ];
-            return cars.map(normalizeCar).filter(car => car && !hiddenCars.has(carKey(car)));
+            return cars.map(normalizeCar).filter(car => car && hiddenCars.isVisible(car));
         }
 
         function routeSuggestions() {
             return allTripsFromCloud.flatMap(record => Array.isArray(record.routePoints) ? record.routePoints : [])
-                .filter(point => typeof point === 'string' && point.trim());
+                .filter(point => typeof point === 'string' && point.trim() && hiddenPoints.isVisible(point));
         }
 
         function priceSuggestions() {
@@ -676,7 +666,8 @@
                 } else {
                     const ref = await trips.add({ ...tripData, createdAt: timestamp() });
                     currentRecordFbId = ref.id;
-                    if (hiddenCars.delete(carKey(tripData.car))) saveHiddenCars();
+                    hiddenCars.restore([tripData.car]);
+                    hiddenPoints.restore(tripData.routePoints);
                 }
                 document.getElementById('editor-title').textContent = "Редагування рейсу";
                 showSaveStatus("Рейс збережено в архіві.", "ready");
@@ -820,6 +811,7 @@
             window.installTripSuggestions(input, {
                 label: 'Попередні точки маршруту',
                 getValues: routeSuggestions,
+                onRemove: hiddenPoints.hide,
                 normalize: window.normalizeTripAddress,
             });
             container.appendChild(row);
@@ -1026,10 +1018,7 @@
         window.installTripSuggestions(document.getElementById('car_input'), {
             label: 'Попередні автомобілі',
             getValues: carSuggestions,
-            onRemove(car) {
-                hiddenCars.add(carKey(car));
-                saveHiddenCars();
-            },
+            onRemove: hiddenCars.hide,
         });
         window.installTripSuggestions(document.getElementById('price'), {
             label: 'Попередні тарифи',
