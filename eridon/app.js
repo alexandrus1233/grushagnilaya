@@ -358,30 +358,14 @@ function renderRecords() {
   get('archive-empty').querySelector('p').textContent = empty
   updateArchiveControls()
   for (const record of matches) {
-    const li = document.createElement('li')
-    const open = document.createElement('button')
-    const remove = document.createElement('button')
-    const number = document.createElement('strong')
-    const description = document.createElement('span')
-    open.type = remove.type = 'button'
-    open.className = 'trip-record-open'
-    open.setAttribute('aria-current', String(record.id === selectedId))
-    number.textContent = `Рейс № ${record.data.tripNum || record.data.number}`
-    description.textContent = record.data.points.join(' – ')
-    open.append(number)
-    if (record.data.tripNum) {
-      const documents = document.createElement('span')
-      documents.textContent = `Акт і рахунок № ${record.data.number}`
-      open.append(documents)
-    }
-    open.append(description)
-    open.addEventListener('click', () => loadRecord(record))
-    remove.className = 'trip-record-delete'
-    remove.setAttribute('aria-label', `Видалити рейс № ${record.data.tripNum || record.data.number}`)
-    remove.innerHTML = `<span data-icon="x">${icon('x')}</span>`
-    remove.addEventListener('click', () => deleteRecord(record))
-    li.append(open, remove)
-    list.append(li)
+    const { number, tripNum, date, km, price, points } = record.data
+    const [, , gross] = amounts(String(km ?? ''), String(price ?? ''))
+    list.append(window.createTripArchiveItem({
+      number, tripNum, date, km, points, total: currency(gross),
+      active: record.id === selectedId,
+      onOpen: () => loadRecord(record),
+      onDelete: () => deleteRecord(record),
+    }))
   }
 }
 

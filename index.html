@@ -74,6 +74,7 @@
     <link rel="stylesheet" href="./trip-suggestions.css">
     <link rel="icon" href="./eridon/favicon.svg" type="image/svg+xml">
     <script src="./trip-icons.js"></script>
+    <script src="./trip-archive.js"></script>
     <script src="./trip-suggestions.js"></script>
     <script src="./eridon/vendor/leaflet.js"></script>
     <script src="./trip-map.js"></script>
@@ -569,44 +570,24 @@
             }
 
             for (const record of carrierTrips) {
-                const item = document.createElement('li');
-                const active = currentRecordFbId === record.fbId;
-
-                const open = document.createElement('button');
-                open.type = 'button';
-                open.className = 'trip-record-open item-info';
-                if (active) open.setAttribute('aria-current', 'true');
-                open.onclick = () => {
-                    loadRecord(record.fbId);
-                    focusEditor();
-                };
-
-                const sum = (Number(record.km || 0) * Number(record.price || 0)).toFixed(2).replace('.', ',');
-                const route = (record.routePoints || []).join(' → ');
-                const details = [
-                    ['item-title', '№ ' + (record.docNum || 'без номера')],
-                    ['item-trip', record.tripNum],
-                    ['item-meta', [formatDate(record.docDate), sum + ' грн'].filter(Boolean).join(' · ')],
-                    ['item-route', route]
-                ];
-                for (const [className, value] of details) {
-                    if (!value) continue;
-                    const line = document.createElement(className === 'item-title' ? 'strong' : 'span');
-                    line.className = className;
-                    line.textContent = value;
-                    if (className === 'item-route') line.title = value;
-                    open.append(line);
-                }
-
-                const remove = document.createElement('button');
-                remove.type = 'button';
-                remove.className = 'trip-record-delete';
-                remove.innerHTML = `<span data-icon="x" aria-hidden="true">${window.tripIcon('x')}</span>`;
-                remove.setAttribute('aria-label', 'Видалити рейс № ' + (record.docNum || 'без номера'));
-                remove.disabled = archiveState !== "ready";
-                remove.onclick = () => deleteRecord(record.fbId);
-                item.append(open, remove);
-                container.append(item);
+                const km = Number(String(record.km ?? '').replace(',', '.'));
+                const price = Number(String(record.price ?? '').replace(',', '.'));
+                const sum = km * price;
+                container.append(window.createTripArchiveItem({
+                    number: record.docNum,
+                    tripNum: record.tripNum,
+                    date: record.docDate,
+                    km: record.km,
+                    total: Number.isFinite(sum) ? sum.toFixed(2).replace('.', ',') + ' грн' : '—',
+                    points: record.routePoints || [],
+                    active: currentRecordFbId === record.fbId,
+                    onOpen() {
+                        loadRecord(record.fbId);
+                        focusEditor();
+                    },
+                    onDelete: () => deleteRecord(record.fbId),
+                    deleteDisabled: archiveState !== "ready",
+                }));
             }
         }
 
