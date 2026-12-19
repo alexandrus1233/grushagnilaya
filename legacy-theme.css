@@ -13,6 +13,10 @@
 @media screen {
   .trips-workspace .document { zoom: var(--paper-scale, .5); margin: 0; }
 }
+@media screen and (max-width: 640px) {
+  /* Keep the preview controls steady when leaving the last route field. */
+  .trips-workspace .route-distance-estimate { min-height: 2lh; }
+}
 @media print {
   @page { size: A4; margin: 10mm; }
   :root, body { background: #fff; }
