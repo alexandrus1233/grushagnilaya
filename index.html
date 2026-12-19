@@ -75,6 +75,7 @@
     <link rel="icon" href="./eridon/favicon.svg" type="image/svg+xml">
     <script src="./trip-icons.js"></script>
     <script src="./trip-pdf.js"></script>
+    <script type="module" src="./trip-word.js"></script>
     <script src="./trip-archive.js"></script>
     <script src="./trip-suggestions.js"></script>
     <script src="./eridon/vendor/leaflet.js"></script>
@@ -389,6 +390,9 @@
                         <div class="trip-exports">
                             <button type="button" class="trip-button trip-button-outline" onclick="window.print()">
                                 <span data-icon="print" aria-hidden="true"></span> Друк
+                            </button>
+                            <button type="button" class="trip-button trip-button-primary" id="trip-export-word" aria-label="Завантажити акт у Word">
+                                <span data-icon="download" aria-hidden="true"></span> Word
                             </button>
                         </div>
                         <p class="trip-status trip-export-status" id="trip-export-status" role="status"></p>
@@ -950,7 +954,9 @@
         const paper = document.getElementById('preview-paper');
         const previewTabs = [...document.querySelectorAll('.trip-tabs [role="tab"]')];
 
+        const wordButton = document.getElementById('trip-export-word');
         window.installTripPdf({
+            setBusy(busy) { wordButton.disabled = busy; },
             current: () => document.getElementById('invoice').hidden ? 'act' : 'invoice',
             number: () => document.getElementById('doc_num').value,
             prepare(kind) {
@@ -984,6 +990,8 @@
                 button.tabIndex = active ? 0 : -1;
                 document.getElementById(button.dataset.document).hidden = !active;
             }
+            const name = tab.dataset.document === 'invoice' ? 'рахунок' : 'акт';
+            wordButton.setAttribute('aria-label', 'Завантажити ' + name + ' у Word');
             paper.setAttribute('aria-labelledby', tab.id);
             paper.scrollTop = 0;
             updatePreviewLabel();
