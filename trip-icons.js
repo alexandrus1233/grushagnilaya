@@ -14,6 +14,7 @@
     file: '<path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/>',
     print: '<path d="M7 8V3h10v5m-10 9H4V9h16v8h-3M7 13h10v8H7zm10-2h.01"/>',
     download: '<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>',
+    expand: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
     x: '<path d="m6 6 12 12M18 6 6 18"/>',
   }
 

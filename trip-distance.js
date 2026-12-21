@@ -259,6 +259,7 @@
         ? ` Для ${approximate.length === 1 ? 'точки' : 'точок'} № ${approximate.join(', ')} використано розташування вулиці.`
         : ''
       const displayMileage = numberFormat.format(mileage())
+      routeMap?.setMileage(`${displayMileage} км${withUplift ? ' (+10%)' : ''}`)
       show(`Орієнтовний кілометраж · ${displayMileage} км.${detail}`, 'Підставити в кілометраж')
     }
 

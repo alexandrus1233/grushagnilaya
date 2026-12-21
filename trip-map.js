@@ -1,5 +1,6 @@
 (() => {
   const leaflet = window.L
+  const fitOptions = { maxZoom: 16, padding: [16, 16], animate: false }
   const toLatLng = ([lon, lat]) => [lat, lon]
   const toCoordinate = ({ lng, lat }) => [lng, lat].map(value => Number(value.toFixed(6)))
 
@@ -10,7 +11,12 @@
         <span>Редагувати відрізок</span>
         <select></select>
       </label>
-      <div class="trip-map-view" aria-label="Мапа маршруту"></div>
+      <div class="trip-map-canvas">
+        <div class="trip-map-view" aria-label="Мапа маршруту"></div>
+        <button type="button" class="trip-button trip-button-outline trip-map-expand" aria-haspopup="dialog" aria-label="Розгорнути мапу">
+          <span data-icon="expand" aria-hidden="true"></span>Розгорнути
+        </button>
+      </div>
       <div class="trip-map-controls">
         <p>Перетягніть синю лінію на потрібну дорогу.</p>
         <div class="trip-map-actions">
@@ -18,9 +24,27 @@
           <button class="trip-button trip-button-outline" data-map-action="reset" type="button" hidden>Скинути об’їзди</button>
         </div>
         <p class="trip-map-status" role="status"></p>
-      </div>`
+      </div>
+      <dialog class="trip-map-dialog" aria-label="Мапа маршруту">
+        <header class="trip-map-header">
+          <h2>Мапа маршруту</h2>
+          <span class="trip-map-mileage" role="status">
+            <span data-icon="mileage" aria-hidden="true"></span><strong></strong>
+          </span>
+          <button class="trip-button trip-button-outline" type="button" data-map-action="fit">
+            <span data-icon="route" aria-hidden="true"></span>Весь маршрут
+          </button>
+          <button class="trip-button trip-button-outline" type="button" data-map-action="close" aria-label="Згорнути мапу" title="Згорнути мапу (Esc)">
+            <span data-icon="x" aria-hidden="true"></span>
+          </button>
+        </header>
+      </dialog>`
     const view = section.querySelector('.trip-map-view')
+    const dialog = section.querySelector('.trip-map-dialog')
+    const expandButton = section.querySelector('.trip-map-expand')
+    const mileage = dialog.querySelector('.trip-map-mileage strong')
     const direction = section.querySelector('.trip-map-direction')
+    const content = [direction, section.querySelector('.trip-map-canvas'), section.querySelector('.trip-map-controls')]
     const directionSelect = direction.querySelector('select')
     const undoButton = section.querySelector('[data-map-action="undo"]')
     const resetButton = section.querySelector('[data-map-action="reset"]')
@@ -37,7 +61,7 @@
 
     function createMap(bounds) {
       map = leaflet.map(view, { scrollWheelZoom: false, zoomControl: false, maxZoom: 19 })
-      map.fitBounds(bounds.pad(.08), { maxZoom: 16, animate: false })
+      map.fitBounds(bounds.pad(.08), fitOptions)
       leaflet.control.zoom({ zoomInTitle: 'Збільшити масштаб', zoomOutTitle: 'Зменшити масштаб' }).addTo(map)
       leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
@@ -45,9 +69,36 @@
       }).addTo(map)
       layers = leaflet.featureGroup().addTo(map)
       new ResizeObserver(() => {
-        if (!section.hidden) map.invalidateSize({ pan: false })
+        if (!section.hidden) map.invalidateSize({ animate: false })
       }).observe(view)
     }
+
+    function fitRoute() {
+      map.stop()
+      map.invalidateSize({ pan: false })
+      map.fitBounds(layers.getBounds().pad(.08), fitOptions)
+    }
+
+    // Reuse the map and its editing controls. Keep the form in place behind the dialog.
+    expandButton.addEventListener('click', () => {
+      section.style.minHeight = section.offsetHeight + 'px'
+      dialog.append(...content)
+      dialog.showModal()
+      map.scrollWheelZoom.enable()
+      fitRoute()
+    })
+    dialog.querySelector('[data-map-action="fit"]').addEventListener('click', fitRoute)
+    dialog.querySelector('[data-map-action="close"]').addEventListener('click', () => dialog.close())
+    dialog.addEventListener('close', () => {
+      finishDrag()
+      map.scrollWheelZoom.disable()
+      section.prepend(...content)
+      section.style.minHeight = ''
+      if (!section.hidden) {
+        fitRoute()
+        expandButton.focus({ preventScroll: true })
+      }
+    })
 
     function finishDrag() {
       if (!drag) return null
@@ -91,7 +142,10 @@
     })
     view.addEventListener('lostpointercapture', finishDrag)
     view.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && drag) finishDrag()
+      if (event.key === 'Escape' && drag) {
+        event.preventDefault()
+        finishDrag()
+      }
     })
     directionSelect.addEventListener('change', () => {
       activeSection = Number(directionSelect.value)
@@ -120,9 +174,9 @@
       resetButton.hidden = !result.stops.some(stop => stop.number === undefined)
       section.hidden = false
       if (!map) createMap(leaflet.latLngBounds(result.legs.flat().map(toLatLng)))
-      map.invalidateSize({ pan: false })
+      map.invalidateSize({ animate: false })
       drawRoute()
-      if (fit) map.fitBounds(layers.getBounds().pad(.08), { maxZoom: 16, animate: false })
+      if (fit) fitRoute()
     }
 
     function drawRoute() {
@@ -188,13 +242,18 @@
     }
 
     function hide() {
+      if (dialog.open) dialog.close()
       finishDrag()
       setBusy(false)
       activeSection = 0
       section.hidden = true
     }
 
-    return { render, setBusy, hide }
+    function setMileage(text) {
+      mileage.textContent = text
+    }
+
+    return { render, setBusy, setMileage, hide }
   }
   window.createTripPinPicker = (section, { lookup, hasPin, save }) => {
     if (!leaflet || !section) return null
@@ -296,7 +355,7 @@
         pointSelect.selectedIndex = Math.max(0, points.findIndex(point => point.number === selectedNumber))
         dialog.showModal()
         if (!map) {
-          map = leaflet.map(dialog.querySelector('.trip-pin-map'), { scrollWheelZoom: false, zoomControl: false, maxZoom: 19 })
+          map = leaflet.map(dialog.querySelector('.trip-pin-map'), { zoomControl: false, maxZoom: 19 })
           leaflet.control.zoom({ zoomInTitle: 'Збільшити масштаб', zoomOutTitle: 'Зменшити масштаб' }).addTo(map)
           leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
@@ -308,7 +367,7 @@
             status.textContent = ''
           })
           new ResizeObserver(() => {
-            if (dialog.open) map.invalidateSize({ pan: false })
+            if (dialog.open) map.invalidateSize({ animate: false })
           }).observe(map.getContainer())
         }
         map.invalidateSize({ pan: false })
